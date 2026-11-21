@@ -39,8 +39,11 @@ import { ProjectBreadcrumbComponent } from '../../../shared/components/project-b
   ],
   template: `
     <div class="flex flex-col w-full h-full">
-      <!-- Top-Left Project Breadcrumb & Primary Action Row -->
-      <div class="px-3 sm:px-4 py-2 bg-white border-b border-slate-100 flex items-center justify-between gap-2">
+      <!-- Project Top Bar: project breadcrumb + primary action, tinted with the project background colour (PLAN-5 / PLAN-7) -->
+      <div
+        data-testid="project-top-bar"
+        class="project-bg px-3 sm:px-4 py-2 border-b border-slate-100 flex items-center justify-between gap-2"
+      >
         <app-project-breadcrumb
           sectionLabel="Work items"
           [sectionRoute]="['/projects', projectService.activeProjectId(), 'work-items']"
@@ -58,8 +61,9 @@ import { ProjectBreadcrumbComponent } from '../../../shared/components/project-b
         }
       </div>
 
-      <!-- View Toolbar & Filter Bar (h-11 / 44px) -->
+      <!-- View Toolbar & Filter Bar (h-11 / 44px) — white like the rest of the page; only the top bar is tinted (PLAN-7) -->
       <div
+        data-testid="work-items-toolbar"
         class="min-h-[44px] px-3 sm:px-4 py-1.5 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-2"
       >
         <!-- Top Row on Mobile: 5 Segmented View Switcher Buttons + Mobile Actions -->
@@ -245,8 +249,8 @@ import { ProjectBreadcrumbComponent } from '../../../shared/components/project-b
         </div>
       </div>
 
-      <!-- Active View Canvas (bg-slate-50) -->
-      <div class="flex-1 min-h-0 p-2.5 sm:p-4 bg-slate-50 overflow-auto flex flex-col">
+      <!-- Active View Canvas (default slate-50) -->
+      <div data-testid="project-page-content" class="bg-slate-50 flex-1 min-h-0 p-2.5 sm:p-4 overflow-auto flex flex-col">
         @switch (workItemService.activeView()) {
           @case ('LIST') {
             <app-work-item-list></app-work-item-list>
