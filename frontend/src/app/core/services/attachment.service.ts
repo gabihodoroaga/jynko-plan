@@ -1,9 +1,15 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpEvent, HttpRequest } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { HttpClient, HttpEvent, HttpHeaders, HttpRequest } from '@angular/common/http';
+import { Observable, timeout } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { Attachment } from '../models/project.model';
 import { ApiService } from './api.service';
+
+/**
+ * Fail an upload if no progress/response event arrives for this long, so the
+ * inline "Uploading ..." placeholder never stays stuck forever (PLAN-14).
+ */
+export const UPLOAD_IDLE_TIMEOUT_MS = 120_000;
 
 @Injectable({
   providedIn: 'root',
@@ -26,9 +32,14 @@ export class AttachmentService {
       formData,
       {
         reportProgress: true,
+        // Send multipart uploads straight to the network instead of through
+        // the Angular service worker. The worker re-issues the request with
+        // fetch() and turns any network failure into a synthetic
+        // "504 Gateway Timeout", hiding the real error (PLAN-14).
+        headers: new HttpHeaders({ 'ngsw-bypass': 'true' }),
       }
     );
-    return this.http.request<Attachment>(req);
+    return this.http.request<Attachment>(req).pipe(timeout({ each: UPLOAD_IDLE_TIMEOUT_MS }));
   }
 
   list(projectId: string, itemId?: string): Observable<Attachment[]> {

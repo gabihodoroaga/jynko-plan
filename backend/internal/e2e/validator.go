@@ -1603,6 +1603,8 @@ func CheckWorkItemDetailWithCtx(browser *rod.Browser, baseURL, outDir string, ct
 				res.Passed = false
 				res.Errors = append(res.Errors, fmt.Sprintf("Work Item side drawer failed assertions: hasFullView=%v, hasClose=%v, rightAligned=%v, hasTopProps=%v, hasStart=%v, hasDue=%v, hasEst=%v, hasLabelOption=%v, hasAttachments=%v, hasUploadBtn=%v, hasDescCopy=%v", hasFullViewBtn, hasCloseDrawerBtn, rightAlignedControls, hasTopProps, hasStartBtn, hasDueBtn, hasEstBtn, hasDrawerLabelOption, hasAttachmentsComp, hasUploadBtn, hasDrawerDescCopy))
 			}
+			// PLAN-14: pasting a file into the drawer's empty comment composer must not leave "Uploading ..." behind
+			assertCommentPasteUpload(drawerEl, "side drawer", &res)
 
 			page.MustScreenshot(res.Screenshot)
 
@@ -1705,6 +1707,9 @@ func CheckWorkItemDetailWithCtx(browser *rod.Browser, baseURL, outDir string, ct
 		res.Passed = false
 		res.Errors = append(res.Errors, fmt.Sprintf("Full-page Work Item view failed assertions: hasTopProps=%v, hasStartDate=%v, hasDueDate=%v, hasEstimate=%v, hasAutoGrowDesc=%v, hasBackLink=%v, hasAttachments=%v", hasTopPropsPage, hasStartDateBtn, hasDueDateBtn, hasEstimateBtn, hasAutoGrowDesc, hasBackLink, hasAttachmentsPage))
 	}
+
+	// PLAN-14: pasting a file into an empty comment must replace the inline "Uploading ..." placeholder
+	assertCommentPasteUpload(detailPage, "full page", &res)
 
 	// Verify Markdown comment composer and preview toggle
 	if hasCommentInput, commentInput, _ := detailPage.Has(`textarea[aria-label="Work item comment"]`); hasCommentInput && commentInput != nil {
@@ -2657,4 +2662,52 @@ func assertDeleteProjectDangerZone(page *rod.Page, res *ValidationCheckResult) {
 		closeBtn.MustClick()
 		time.Sleep(150 * time.Millisecond)
 	}
+}
+
+// assertCommentPasteUpload pastes a small PNG into the (empty) comment composer
+// and verifies the "Uploading ..." placeholder is replaced by the attachment
+// markdown (PLAN-14). The created attachment is deleted afterwards.
+func assertCommentPasteUpload(scope interface {
+	Has(selector string) (bool, *rod.Element, error)
+}, where string, res *ValidationCheckResult) {
+	hasInput, input, _ := scope.Has(`textarea[aria-label="Work item comment"]`)
+	if !hasInput || input == nil {
+		res.Passed = false
+		res.Errors = append(res.Errors, fmt.Sprintf("Comment paste upload (%s): missing textarea[aria-label='Work item comment']", where))
+		return
+	}
+	input.MustEval(`() => {
+		this.value = '';
+		this.dispatchEvent(new Event('input', { bubbles: true }));
+		const png = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='), (c) => c.charCodeAt(0));
+		const dt = new DataTransfer();
+		dt.items.add(new File([png], 'e2e-paste.png', { type: 'image/png' }));
+		this.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+	}`)
+
+	value := ""
+	deadline := time.Now().Add(8 * time.Second)
+	for time.Now().Before(deadline) {
+		value = input.MustEval(`() => this.value`).String()
+		if strings.Contains(value, "/attachments/") && !strings.Contains(value, "Uploading") {
+			break
+		}
+		time.Sleep(150 * time.Millisecond)
+	}
+	if strings.Contains(value, "![e2e-paste.png](") && strings.Contains(value, "/attachments/") && !strings.Contains(value, "Uploading") {
+		res.Assertions = append(res.Assertions, fmt.Sprintf("Pasting an image into an empty comment (%s) uploads it and replaces the 'Uploading ...' placeholder with attachment markdown", where))
+	} else {
+		res.Passed = false
+		res.Errors = append(res.Errors, fmt.Sprintf("Comment paste upload (%s) did not replace the placeholder; textarea value=%q", where, value))
+	}
+
+	// Clean up the uploaded attachment and reset the composer.
+	input.MustEval(`async () => {
+		const m = this.value.match(/\/api\/v1\/projects\/([^/]+)\/attachments\/([^/]+)\/content/);
+		if (m) {
+			try { await fetch('/api/v1/projects/' + m[1] + '/attachments/' + m[2], { method: 'DELETE', credentials: 'include' }); } catch (e) {}
+		}
+		this.value = '';
+		this.dispatchEvent(new Event('input', { bubbles: true }));
+	}`)
 }
