@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./out-tsc/unit",
+    "module": "CommonJS",
+    "moduleResolution": "node",
+    "isolatedModules": false,
+    "sourceMap": false,
+    "types": ["node"]
+  },
+  "include": ["src/**/*.unit.spec.ts"]
+}

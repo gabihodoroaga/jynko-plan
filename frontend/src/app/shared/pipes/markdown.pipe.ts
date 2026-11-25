@@ -40,9 +40,11 @@ export class MarkdownPipe implements PipeTransform {
       }
 
       // GFM table: header row followed by a delimiter row (| --- | :---: |)
+      // The delimiter row must contain a pipe, so `| foo` followed by `---` stays a paragraph + <hr>.
       if (
         i + 1 < lines.length &&
         line.includes('|') &&
+        lines[i + 1].includes('|') &&
         MarkdownPipe.TABLE_DELIMITER.test(lines[i + 1])
       ) {
         const header = this.splitTableRow(line);
@@ -50,7 +52,7 @@ export class MarkdownPipe implements PipeTransform {
         if (header.length === aligns.length) {
           const rows: string[][] = [];
           let j = i + 2;
-          while (j < lines.length && lines[j].trim() !== '' && lines[j].includes('|') && !lines[j].trim().startsWith('```')) {
+          while (j < lines.length && this.isTableBodyRow(lines[j])) {
             rows.push(this.splitTableRow(lines[j]));
             j++;
           }
@@ -112,6 +114,13 @@ export class MarkdownPipe implements PipeTransform {
   }
 
   private static readonly TABLE_DELIMITER = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+
+  /** Block-level constructs (headings, quotes, lists, rules, fences) end a table even if they contain `|`. */
+  private static readonly BLOCK_START = /^\s*(#{1,6}\s|&gt;\s|```|[-*+]\s|\d+\.\s|(?:-{3,}|\*{3,}|_{3,})\s*$)/;
+
+  private isTableBodyRow(line: string): boolean {
+    return line.trim() !== '' && line.includes('|') && !MarkdownPipe.BLOCK_START.test(line);
+  }
 
   /** Splits a table row into trimmed cells, honouring `\|` escapes and pipes inside inline code. */
   private splitTableRow(row: string): string[] {
