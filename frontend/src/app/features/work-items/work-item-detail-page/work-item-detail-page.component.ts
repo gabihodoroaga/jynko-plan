@@ -42,6 +42,11 @@ const PRIORITY_DOT_COLORS: Record<WorkItemPriority, string> = {
   NONE: '#cbd5e1',
 };
 
+import {
+  createUploadPlaceholder,
+  insertUploadPlaceholder,
+  replaceUploadPlaceholder,
+} from '../../../shared/utils/upload-placeholder';
 @Component({
   selector: 'app-work-item-detail-page',
   standalone: true,
@@ -1220,19 +1225,19 @@ export class WorkItemDetailPageComponent implements OnInit {
     if (!projectId) return;
 
     for (const file of files) {
-      const placeholder = `\n![Uploading ${file.name}...]()\n`;
+      const placeholder = createUploadPlaceholder(file.name);
       this.insertSnippet(placeholder, itemId, target);
 
       this.attachmentService.upload(projectId, file, itemId).subscribe({
         next: (event: HttpEvent<Attachment>) => {
           if (event.type === HttpEventType.Response && event.body) {
             const att = event.body;
-            this.replaceSnippet(placeholder, `\n${att.markdown}\n`, itemId, target);
+            this.replaceSnippet(placeholder, att.markdown, itemId, target);
             this.attachmentsComp()?.loadAttachments();
           }
         },
         error: () => {
-          this.replaceSnippet(placeholder, `\n[Upload failed: ${file.name}]\n`, itemId, target);
+          this.replaceSnippet(placeholder, `[Upload failed: ${file.name}]`, itemId, target);
         },
       });
     }
@@ -1244,15 +1249,15 @@ export class WorkItemDetailPageComponent implements OnInit {
       if (!item) return;
       const textareaEl = this.descTextareaRef()?.nativeElement;
       const current = textareaEl ? textareaEl.value : item.description || '';
-      const updated = current ? `${current}${snippet}` : snippet.trimStart();
+      const updated = insertUploadPlaceholder(current, snippet);
       if (textareaEl) {
         textareaEl.value = updated;
       }
       this.workItemService.updateItem(itemId, { description: updated });
     } else if (target === 'comment') {
-      this.newCommentBody = this.newCommentBody ? `${this.newCommentBody}${snippet}` : snippet.trimStart();
+      this.newCommentBody = insertUploadPlaceholder(this.newCommentBody, snippet);
     } else if (target === 'editComment') {
-      this.editingCommentBody = this.editingCommentBody ? `${this.editingCommentBody}${snippet}` : snippet.trimStart();
+      this.editingCommentBody = insertUploadPlaceholder(this.editingCommentBody, snippet);
     }
   }
 
@@ -1262,15 +1267,15 @@ export class WorkItemDetailPageComponent implements OnInit {
       if (!item) return;
       const textareaEl = this.descTextareaRef()?.nativeElement;
       const current = textareaEl ? textareaEl.value : item.description || '';
-      const updated = current.replace(placeholder, replacement);
+      const updated = replaceUploadPlaceholder(current, placeholder, replacement);
       if (textareaEl) {
         textareaEl.value = updated;
       }
       this.workItemService.updateItem(itemId, { description: updated });
     } else if (target === 'comment') {
-      this.newCommentBody = this.newCommentBody.replace(placeholder, replacement);
+      this.newCommentBody = replaceUploadPlaceholder(this.newCommentBody, placeholder, replacement);
     } else if (target === 'editComment') {
-      this.editingCommentBody = this.editingCommentBody.replace(placeholder, replacement);
+      this.editingCommentBody = replaceUploadPlaceholder(this.editingCommentBody, placeholder, replacement);
     }
   }
 }
