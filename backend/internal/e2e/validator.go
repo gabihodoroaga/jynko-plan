@@ -1713,7 +1713,7 @@ func CheckWorkItemDetailWithCtx(browser *rod.Browser, baseURL, outDir string, ct
 
 	// Verify Markdown comment composer and preview toggle
 	if hasCommentInput, commentInput, _ := detailPage.Has(`textarea[aria-label="Work item comment"]`); hasCommentInput && commentInput != nil {
-		commentInput.MustInput("**Markdown E2E note:** Validated `code` inline")
+		commentInput.MustInput("**Markdown E2E note:** Validated `code` inline\n\n| Col A | Col B |\n| --- | :---: |\n| cell 1 | **cell 2** |")
 		time.Sleep(150 * time.Millisecond)
 		if hasToggleCommentPreview, toggleCommentBtn, _ := detailPage.Has(`button[aria-label="Toggle comment markdown preview"]`); hasToggleCommentPreview && toggleCommentBtn != nil {
 			toggleCommentBtn.MustClick()
@@ -1737,6 +1737,13 @@ func CheckWorkItemDetailWithCtx(browser *rod.Browser, baseURL, outDir string, ct
 			} else {
 				res.Passed = false
 				res.Errors = append(res.Errors, "Comment composer preview did not correctly render Markdown tags")
+			}
+			// PLAN-15: GFM tables must render as real <table> markup
+			if strings.Contains(previewHtml, "<table") && strings.Contains(previewHtml, "<th") && strings.Contains(previewHtml, "Col A") && strings.Contains(previewHtml, "<td") && strings.Contains(previewHtml, "cell 1") {
+				res.Assertions = append(res.Assertions, "Markdown tables in comments render as <table> with header and body cells")
+			} else {
+				res.Passed = false
+				res.Errors = append(res.Errors, "Comment composer preview did not render the Markdown table as <table>/<th>/<td>")
 			}
 
 			// Post the comment and verify it renders in discussion list
