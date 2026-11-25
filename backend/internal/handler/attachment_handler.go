@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -14,6 +15,11 @@ import (
 )
 
 const multipartOverheadBytes = 1 * 1024 * 1024 // 1 MiB for multipart headers/form fields
+
+// uploadDeadline extends the server-wide 60s read/write timeouts for upload
+// requests so a large file on a slow connection is not cut off mid-body,
+// which the browser only sees as a failed request / 504 (PLAN-14).
+const uploadDeadline = 5 * time.Minute
 
 // AttachmentHandler handles HTTP requests for project attachments.
 type AttachmentHandler struct {
@@ -29,6 +35,11 @@ func NewAttachmentHandler(svc *service.AttachmentService) *AttachmentHandler {
 func (h *AttachmentHandler) UploadAttachment(c *gin.Context) {
 	projectID := c.Param("projectId")
 	user, _ := middleware.GetUserContext(c)
+
+	// Best effort: not every wrapped ResponseWriter supports deadlines.
+	rc := http.NewResponseController(c.Writer)
+	_ = rc.SetReadDeadline(time.Now().Add(uploadDeadline))
+	_ = rc.SetWriteDeadline(time.Now().Add(uploadDeadline))
 
 	// Cap total multipart body before Gin buffers into memory / temporary files
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, service.MaxAttachmentSize+multipartOverheadBytes)

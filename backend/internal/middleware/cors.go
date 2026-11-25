@@ -36,7 +36,7 @@ func CORSMiddleware(allowedOrigins []string) gin.HandlerFunc {
 		}
 
 		c.Header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
-		c.Header("Access-Control-Allow-Headers", "Origin, Content-Type, Accept, Authorization, X-Requested-With, X-Goog-Authenticated-User-Id, X-Goog-Authenticated-User-Email, X-Goog-IAP-JWT-Assertion, X-Dev-User-Id, X-Dev-User-Email, X-Dev-User-Name")
+		c.Header("Access-Control-Allow-Headers", "Origin, Content-Type, Accept, Authorization, X-Requested-With, X-Goog-Authenticated-User-Id, X-Goog-Authenticated-User-Email, X-Goog-IAP-JWT-Assertion, X-Dev-User-Id, X-Dev-User-Email, X-Dev-User-Name, ngsw-bypass")
 		c.Header("Access-Control-Max-Age", "86400")
 
 		if c.Request.Method == http.MethodOptions {
