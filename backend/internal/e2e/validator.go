@@ -1603,6 +1603,8 @@ func CheckWorkItemDetailWithCtx(browser *rod.Browser, baseURL, outDir string, ct
 				res.Passed = false
 				res.Errors = append(res.Errors, fmt.Sprintf("Work Item side drawer failed assertions: hasFullView=%v, hasClose=%v, rightAligned=%v, hasTopProps=%v, hasStart=%v, hasDue=%v, hasEst=%v, hasLabelOption=%v, hasAttachments=%v, hasUploadBtn=%v, hasDescCopy=%v", hasFullViewBtn, hasCloseDrawerBtn, rightAlignedControls, hasTopProps, hasStartBtn, hasDueBtn, hasEstBtn, hasDrawerLabelOption, hasAttachmentsComp, hasUploadBtn, hasDrawerDescCopy))
 			}
+			// PLAN-14: pasting a file into the drawer's empty comment composer must not leave "Uploading ..." behind
+			assertCommentPasteUpload(drawerEl, "side drawer", &res)
 
 			page.MustScreenshot(res.Screenshot)
 
@@ -1707,7 +1709,7 @@ func CheckWorkItemDetailWithCtx(browser *rod.Browser, baseURL, outDir string, ct
 	}
 
 	// PLAN-14: pasting a file into an empty comment must replace the inline "Uploading ..." placeholder
-	assertCommentPasteUpload(detailPage, &res)
+	assertCommentPasteUpload(detailPage, "full page", &res)
 
 	// Verify Markdown comment composer and preview toggle
 	if hasCommentInput, commentInput, _ := detailPage.Has(`textarea[aria-label="Work item comment"]`); hasCommentInput && commentInput != nil {
@@ -2665,11 +2667,13 @@ func assertDeleteProjectDangerZone(page *rod.Page, res *ValidationCheckResult) {
 // assertCommentPasteUpload pastes a small PNG into the (empty) comment composer
 // and verifies the "Uploading ..." placeholder is replaced by the attachment
 // markdown (PLAN-14). The created attachment is deleted afterwards.
-func assertCommentPasteUpload(page *rod.Page, res *ValidationCheckResult) {
-	hasInput, input, _ := page.Has(`textarea[aria-label="Work item comment"]`)
+func assertCommentPasteUpload(scope interface {
+	Has(selector string) (bool, *rod.Element, error)
+}, where string, res *ValidationCheckResult) {
+	hasInput, input, _ := scope.Has(`textarea[aria-label="Work item comment"]`)
 	if !hasInput || input == nil {
 		res.Passed = false
-		res.Errors = append(res.Errors, "Comment paste upload: missing textarea[aria-label='Work item comment']")
+		res.Errors = append(res.Errors, fmt.Sprintf("Comment paste upload (%s): missing textarea[aria-label='Work item comment']", where))
 		return
 	}
 	input.MustEval(`() => {
@@ -2691,10 +2695,10 @@ func assertCommentPasteUpload(page *rod.Page, res *ValidationCheckResult) {
 		time.Sleep(150 * time.Millisecond)
 	}
 	if strings.Contains(value, "![e2e-paste.png](") && strings.Contains(value, "/attachments/") && !strings.Contains(value, "Uploading") {
-		res.Assertions = append(res.Assertions, "Pasting an image into an empty comment uploads it and replaces the 'Uploading ...' placeholder with attachment markdown")
+		res.Assertions = append(res.Assertions, fmt.Sprintf("Pasting an image into an empty comment (%s) uploads it and replaces the 'Uploading ...' placeholder with attachment markdown", where))
 	} else {
 		res.Passed = false
-		res.Errors = append(res.Errors, fmt.Sprintf("Comment paste upload did not replace the placeholder; textarea value=%q", value))
+		res.Errors = append(res.Errors, fmt.Sprintf("Comment paste upload (%s) did not replace the placeholder; textarea value=%q", where, value))
 	}
 
 	// Clean up the uploaded attachment and reset the composer.
