@@ -19,8 +19,8 @@ export class MarkdownPipe implements PipeTransform {
     const out: string[] = [];
     let inCode = false;
 
-    for (const rawLine of lines) {
-      const line = rawLine;
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
       if (line.trim().startsWith('```')) {
         if (!inCode) {
           inCode = true;
@@ -37,6 +37,29 @@ export class MarkdownPipe implements PipeTransform {
       if (inCode) {
         out.push(line + '\n');
         continue;
+      }
+
+      // GFM table: header row followed by a delimiter row (| --- | :---: |)
+      // The delimiter row must contain a pipe, so `| foo` followed by `---` stays a paragraph + <hr>.
+      if (
+        i + 1 < lines.length &&
+        line.includes('|') &&
+        lines[i + 1].includes('|') &&
+        MarkdownPipe.TABLE_DELIMITER.test(lines[i + 1])
+      ) {
+        const header = this.splitTableRow(line);
+        const aligns = this.splitTableRow(lines[i + 1]).map((c) => this.cellAlign(c));
+        if (header.length === aligns.length) {
+          const rows: string[][] = [];
+          let j = i + 2;
+          while (j < lines.length && this.isTableBodyRow(lines[j])) {
+            rows.push(this.splitTableRow(lines[j]));
+            j++;
+          }
+          out.push(this.renderTable(header, aligns, rows));
+          i = j - 1;
+          continue;
+        }
       }
 
       if (line.startsWith('### ')) {
@@ -88,6 +111,81 @@ export class MarkdownPipe implements PipeTransform {
     }
 
     return out.join('');
+  }
+
+  private static readonly TABLE_DELIMITER = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+
+  /** Block-level constructs (headings, quotes, lists, rules, fences) end a table even if they contain `|`. */
+  private static readonly BLOCK_START = /^\s*(#{1,6}\s|&gt;\s|```|[-*+]\s|\d+\.\s|(?:-{3,}|\*{3,}|_{3,})\s*$)/;
+
+  private isTableBodyRow(line: string): boolean {
+    return line.trim() !== '' && line.includes('|') && !MarkdownPipe.BLOCK_START.test(line);
+  }
+
+  /** Splits a table row into trimmed cells, honouring `\|` escapes and pipes inside inline code. */
+  private splitTableRow(row: string): string[] {
+    let text = row.trim();
+    if (text.startsWith('|')) text = text.slice(1);
+    if (text.endsWith('|') && !text.endsWith('\\|')) text = text.slice(0, -1);
+
+    const cells: string[] = [];
+    let current = '';
+    let inCode = false;
+    for (let k = 0; k < text.length; k++) {
+      const ch = text[k];
+      if (ch === '\\' && text[k + 1] === '|') {
+        current += '|';
+        k++;
+      } else if (ch === '`') {
+        inCode = !inCode;
+        current += ch;
+      } else if (ch === '|' && !inCode) {
+        cells.push(current.trim());
+        current = '';
+      } else {
+        current += ch;
+      }
+    }
+    cells.push(current.trim());
+    return cells;
+  }
+
+  private cellAlign(delimiterCell: string): '' | 'left' | 'center' | 'right' {
+    const left = delimiterCell.startsWith(':');
+    const right = delimiterCell.endsWith(':');
+    if (left && right) return 'center';
+    if (right) return 'right';
+    if (left) return 'left';
+    return '';
+  }
+
+  private renderTable(header: string[], aligns: string[], rows: string[][]): string {
+    const alignClass = (a: string) =>
+      a === 'center' ? ' text-center' : a === 'right' ? ' text-right' : ' text-left';
+    const th = header
+      .map(
+        (cell, c) =>
+          `<th class="px-2.5 py-1.5 font-semibold text-slate-900 border-b border-slate-200${alignClass(aligns[c])}">${this.inlineFormat(cell)}</th>`
+      )
+      .join('');
+    const body = rows
+      .map((row) => {
+        const tds = header
+          .map(
+            (_h, c) =>
+              `<td class="px-2.5 py-1.5 text-slate-700 border-t border-slate-200 align-top${alignClass(aligns[c])}">${this.inlineFormat(row[c] ?? '')}</td>`
+          )
+          .join('');
+        return `<tr class="even:bg-slate-50/60">${tds}</tr>`;
+      })
+      .join('');
+    return (
+      '<div class="my-2 overflow-x-auto rounded-md border border-slate-200">' +
+      '<table class="min-w-full border-collapse text-xs">' +
+      `<thead class="bg-slate-50"><tr>${th}</tr></thead>` +
+      (body ? `<tbody>${body}</tbody>` : '') +
+      '</table></div>'
+    );
   }
 
   private inlineFormat(text: string): string {
