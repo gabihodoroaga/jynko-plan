@@ -20,6 +20,11 @@ import (
 const (
 	// MaxAttachmentSize is 25 Megabytes.
 	MaxAttachmentSize = 25 * 1024 * 1024
+
+	// DefaultAttachmentStorageTimeout bounds a single blob write so a stalled
+	// storage backend fails the request with an error instead of hanging until
+	// the gateway gives up with a 504 (PLAN-14).
+	DefaultAttachmentStorageTimeout = 2 * time.Minute
 )
 
 var (
@@ -66,13 +71,16 @@ func normalizeMediaType(contentType string) string {
 type AttachmentService struct {
 	repo    repository.AttachmentRepository
 	storage storage.StorageProvider
+	// StorageTimeout caps how long an upload may spend writing the blob.
+	StorageTimeout time.Duration
 }
 
 // NewAttachmentService creates a new AttachmentService.
 func NewAttachmentService(repo repository.AttachmentRepository, storage storage.StorageProvider) *AttachmentService {
 	return &AttachmentService{
-		repo:    repo,
-		storage: storage,
+		repo:           repo,
+		storage:        storage,
+		StorageTimeout: DefaultAttachmentStorageTimeout,
 	}
 }
 
@@ -187,8 +195,14 @@ func (s *AttachmentService) UploadAttachment(
 		limit: MaxAttachmentSize,
 	}
 
-	if err := s.storage.Save(ctx, storagePath, contentType, limitedReader); err != nil {
-		_ = s.storage.Delete(ctx, storagePath)
+	saveCtx, cancelSave := ctx, context.CancelFunc(func() {})
+	if s.StorageTimeout > 0 {
+		saveCtx, cancelSave = context.WithTimeout(ctx, s.StorageTimeout)
+	}
+	err := s.storage.Save(saveCtx, storagePath, contentType, limitedReader)
+	cancelSave()
+	if err != nil {
+		_ = s.storage.Delete(context.WithoutCancel(ctx), storagePath)
 		if errors.Is(err, ErrAttachmentTooLarge) {
 			return nil, ErrAttachmentTooLarge
 		}
