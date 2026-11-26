@@ -272,26 +272,35 @@ export class AuthService {
    * or restores the active dev persona in local development.
    * Returns true if a full-page browser navigation was initiated.
    */
-  signInWithIAP(clearCookieFirst = true): boolean {
+  signInWithIAP(clearCookieFirst = false): boolean {
     this.clearSignedOutFlag();
+    try {
+      sessionStorage.removeItem('jynko.iap.reload.ts');
+    } catch {
+      // Ignore storage errors
+    }
 
     if (!this.isDevMode && typeof window !== 'undefined') {
       const host = window.location.hostname;
       if (host !== 'localhost' && host !== '127.0.0.1') {
+        const target = clearCookieFirst
+          ? '/?__gcp_iap_oauth_prompt=1&ngsw-bypass=true'
+          : '/?ngsw-bypass=true';
         if (clearCookieFirst && typeof fetch === 'function') {
-          fetch('/_gcp_iap/clear_login_cookie', {
+          // Await cookie clearing (with a short timeout fallback) before navigating
+          // so clear_login_cookie cannot race with and wipe the newly established session.
+          const clearReq = fetch('/_gcp_iap/clear_login_cookie', {
             method: 'GET',
             credentials: 'same-origin',
             cache: 'no-store',
             redirect: 'manual',
           }).catch(() => {});
+          const timeout = new Promise<void>((resolve) => setTimeout(resolve, 1500));
+          void Promise.race([clearReq, timeout]).finally(() => {
+            window.location.assign(target);
+          });
+          return true;
         }
-        // Navigate directly to __gcp_iap_oauth_prompt=1 with ngsw-bypass=true so IAP
-        // does not 302 through ?gcp-iap-mode=CLEAR_LOGIN_COOKIE -> /?__gcp_iap_oauth_prompt=1
-        // (which strips ngsw-bypass=true and lets ngsw-worker.js serve cached index.html).
-        const target = clearCookieFirst
-          ? '/?__gcp_iap_oauth_prompt=1&ngsw-bypass=true'
-          : '/?ngsw-bypass=true';
         window.location.assign(target);
         return true;
       }
