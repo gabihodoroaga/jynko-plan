@@ -247,7 +247,7 @@ export class SignedOutComponent implements OnInit {
   }
 
   continueWithIAP(): void {
-    const redirected = this.authService.signInWithIAP(true);
+    const redirected = this.authService.signInWithIAP(this.isSwitchMode());
     if (!redirected) {
       this.router.navigate(['/home']);
     }
