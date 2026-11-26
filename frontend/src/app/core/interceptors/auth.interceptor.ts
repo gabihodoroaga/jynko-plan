@@ -1,12 +1,21 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { catchError, throwError } from 'rxjs';
+import { EMPTY, catchError, throwError } from 'rxjs';
 import { AuthService } from '../services/auth.service';
 import { environment } from '../../../environments/environment';
 
 let isRedirectingToLogin = false;
 const IAP_RELOAD_TS_KEY = 'jynko.iap.reload.ts';
-const IAP_RELOAD_COOLDOWN_MS = 15_000;
+const IAP_RELOAD_COOLDOWN_MS = 10_000;
+
+export function clearIapReloadCooldown(): void {
+  isRedirectingToLogin = false;
+  try {
+    sessionStorage.removeItem(IAP_RELOAD_TS_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 function canTriggerIapReload(): boolean {
   try {
@@ -58,19 +67,26 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         if (
           !environment.devMode &&
           !authService.isSignedOut() &&
-          typeof window !== 'undefined' &&
-          !isRedirectingToLogin &&
-          canTriggerIapReload()
+          typeof window !== 'undefined'
         ) {
-          isRedirectingToLogin = true;
-          try {
-            const target = new URL(window.location.href);
-            target.searchParams.set('ngsw-bypass', 'true');
-            window.location.href = target.toString();
-          } catch {
-            const current = window.location.href;
-            const sep = current.includes('?') ? '&' : '?';
-            window.location.href = current + sep + 'ngsw-bypass=true';
+          if (isRedirectingToLogin) {
+            return EMPTY;
+          }
+          if (canTriggerIapReload()) {
+            isRedirectingToLogin = true;
+            try {
+              const target = new URL(window.location.href);
+              if (target.pathname.startsWith('/signed-out')) {
+                target.pathname = '/';
+              }
+              target.searchParams.set('ngsw-bypass', 'true');
+              window.location.href = target.toString();
+            } catch {
+              window.location.href = '/?ngsw-bypass=true';
+            }
+            // Swallow the error while the full-page IAP navigation is in flight so
+            // AuthService.loadCurrentUser() does not race to navigate to /signed-out.
+            return EMPTY;
           }
         }
       }
