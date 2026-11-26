@@ -1,6 +1,7 @@
 {
   "$schema": "./node_modules/@angular/service-worker/config/schema.json",
   "index": "/index.html",
+  "navigationRequestStrategy": "freshness",
   "assetGroups": [
     {
       "name": "app",
@@ -9,7 +10,6 @@
       "resources": {
         "files": [
           "/favicon.svg",
-          "/index.html",
           "/manifest.webmanifest",
           "/*.css",
           "/*.js"
@@ -28,14 +28,5 @@
       }
     }
   ],
-  "navigationUrls": [
-    "/**",
-    "!/**/*.*",
-    "!/**/*__*",
-    "!/**/*__*/**",
-    "!/api/**",
-    "!/_gcp_iap/**",
-    "!/healthz",
-    "!/metrics"
-  ]
+  "navigationUrls": []
 }
