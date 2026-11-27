@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	mexporter "github.com/GoogleCloudPlatform/opentelemetry-operations-go/exporter/metric"
@@ -21,6 +22,8 @@ import (
 	"go.opentelemetry.io/otel/sdk/resource"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	semconv "go.opentelemetry.io/otel/semconv/v1.26.0"
+	"go.opentelemetry.io/otel/trace"
+	"google.golang.org/api/option"
 
 	"github.com/gabihodoroaga/jynko-plan/internal/config"
 )
@@ -49,12 +52,19 @@ func Init(ctx context.Context, cfg *config.Config) (func(context.Context) error,
 	// -------------------------------------------------------------------------
 	// 1. TracerProvider Setup
 	// -------------------------------------------------------------------------
-	sampler := sdktrace.ParentBased(sdktrace.TraceIDRatioBased(cfg.OTelSampleRatio))
+	// Only API requests may start a trace (PLAN-16): root spans must be server spans
+	// (created by the otelgin middleware for API routes); child spans follow their parent.
+	sampler := NewAPIOnlySampler(cfg.OTelSampleRatio)
 	var tpOpts []sdktrace.TracerProviderOption
 	tpOpts = append(tpOpts, sdktrace.WithResource(res), sdktrace.WithSampler(sampler))
 
 	if cfg.EnableCloudTrace {
-		exp, err := texporter.New(texporter.WithProjectID(cfg.GoogleCloudProject))
+		// Disable the Google client library's built-in OpenTelemetry instrumentation on the exporter's own
+		// gRPC client so that BatchWriteSpans calls are not traced themselves (PLAN-16).
+		exp, err := texporter.New(
+			texporter.WithProjectID(cfg.GoogleCloudProject),
+			texporter.WithTraceClientOptions([]option.ClientOption{option.WithTelemetryDisabled()}),
+		)
 		if err != nil {
 			slog.Warn("Failed to initialize Google Cloud Trace exporter; falling back to local tracing",
 				slog.String("error", err.Error()),
@@ -93,7 +103,11 @@ func Init(ctx context.Context, cfg *config.Config) (func(context.Context) error,
 	}
 
 	if cfg.EnableCloudMetrics {
-		cExp, err := mexporter.New(mexporter.WithProjectID(cfg.GoogleCloudProject))
+		// Same for the Cloud Monitoring exporter: don't trace CreateTimeSeries calls (PLAN-16).
+		cExp, err := mexporter.New(
+			mexporter.WithProjectID(cfg.GoogleCloudProject),
+			mexporter.WithMonitoringClientOptions(option.WithTelemetryDisabled()),
+		)
 		if err != nil {
 			slog.Warn("Failed to initialize Google Cloud Monitoring exporter", slog.String("error", err.Error()))
 		} else {
@@ -154,9 +168,46 @@ func FilterUntracedRoutes(req *http.Request) bool {
 	return p != "/healthz" && p != "/metrics"
 }
 
-// GinTracingMiddleware returns the otelgin tracing middleware configured with route filtering.
+// IsAPIRequest reports whether the request targets the application API (/api/... or /mcp).
+// Only these requests are traced; health checks, metrics scrapes, and static SPA assets are not.
+func IsAPIRequest(req *http.Request) bool {
+	if req == nil || req.URL == nil {
+		return false
+	}
+	p := req.URL.Path
+	return strings.HasPrefix(p, "/api/") || p == "/mcp" || strings.HasPrefix(p, "/mcp/")
+}
+
+// GinTracingMiddleware returns the otelgin tracing middleware, creating server spans for API requests only.
 func GinTracingMiddleware(serviceName string) gin.HandlerFunc {
-	return otelgin.Middleware(serviceName, otelgin.WithFilter(FilterUntracedRoutes))
+	return otelgin.Middleware(serviceName, otelgin.WithFilter(IsAPIRequest))
+}
+
+// apiRootSampler decides on root spans (spans without a parent): only server spans, i.e. spans started
+// by the HTTP middleware for an incoming API call, may start a trace. Root client/internal spans, such
+// as background Firestore/GCS gRPC calls or exporter RPCs, are dropped.
+type apiRootSampler struct {
+	ratio sdktrace.Sampler
+}
+
+func (s apiRootSampler) ShouldSample(p sdktrace.SamplingParameters) sdktrace.SamplingResult {
+	if p.Kind != trace.SpanKindServer {
+		return sdktrace.SamplingResult{
+			Decision:   sdktrace.Drop,
+			Tracestate: trace.SpanContextFromContext(p.ParentContext).TraceState(),
+		}
+	}
+	return s.ratio.ShouldSample(p)
+}
+
+func (s apiRootSampler) Description() string {
+	return "APIRootSampler{" + s.ratio.Description() + "}"
+}
+
+// NewAPIOnlySampler returns a parent-based sampler where child spans inherit their parent's decision and
+// root spans are sampled (at the given ratio) only when they are server spans of an API call.
+func NewAPIOnlySampler(ratio float64) sdktrace.Sampler {
+	return sdktrace.ParentBased(apiRootSampler{ratio: sdktrace.TraceIDRatioBased(ratio)})
 }
 
 // PrometheusHandler returns an http.Handler serving the Prometheus metrics endpoint.
