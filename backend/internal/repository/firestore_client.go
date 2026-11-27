@@ -5,9 +5,6 @@ import (
 	"fmt"
 
 	"cloud.google.com/go/firestore"
-	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
-	"google.golang.org/api/option"
-	"google.golang.org/grpc"
 )
 
 // FirestoreClient wraps the Google Cloud Firestore client.
@@ -36,17 +33,17 @@ func NewFirestoreClient(ctx context.Context, gcpProjectID, databaseID, projectsC
 		colName = "jp-dev-projects"
 	}
 
-	// Instrument gRPC connection with OpenTelemetry stats handler
-	grpcOpt := option.WithGRPCDialOption(grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
-
+	// The Google client transport already instruments gRPC calls with OpenTelemetry using the global
+	// TracerProvider; adding our own otelgrpc stats handler produced duplicate spans (PLAN-16).
+	// Spans for calls outside an API request are dropped by the telemetry API-only sampler.
 	var (
 		client *firestore.Client
 		err    error
 	)
 	if dbID == "" || dbID == "(default)" {
-		client, err = firestore.NewClient(ctx, gcpProjectID, grpcOpt)
+		client, err = firestore.NewClient(ctx, gcpProjectID)
 	} else {
-		client, err = firestore.NewClientWithDatabase(ctx, gcpProjectID, dbID, grpcOpt)
+		client, err = firestore.NewClientWithDatabase(ctx, gcpProjectID, dbID)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("failed to create firestore client: %w", err)
