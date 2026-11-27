@@ -178,9 +178,16 @@ func IsAPIRequest(req *http.Request) bool {
 	return strings.HasPrefix(p, "/api/") || p == "/mcp" || strings.HasPrefix(p, "/mcp/")
 }
 
-// GinTracingMiddleware returns the otelgin tracing middleware, creating server spans for API requests only.
+// ShouldTraceRequest reports whether an incoming request gets a server span: it must be an API request
+// that matched a registered route. Unmatched paths (SPA NoRoute fallback, 404 probes) would otherwise
+// produce generic spans named only after the HTTP method (e.g. "GET").
+func ShouldTraceRequest(c *gin.Context) bool {
+	return c != nil && IsAPIRequest(c.Request) && c.FullPath() != ""
+}
+
+// GinTracingMiddleware returns the otelgin tracing middleware, creating server spans for matched API routes only.
 func GinTracingMiddleware(serviceName string) gin.HandlerFunc {
-	return otelgin.Middleware(serviceName, otelgin.WithFilter(IsAPIRequest))
+	return otelgin.Middleware(serviceName, otelgin.WithGinFilter(ShouldTraceRequest))
 }
 
 // apiRootSampler decides on root spans (spans without a parent): only server spans, i.e. spans started
