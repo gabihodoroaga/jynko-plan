@@ -2,6 +2,7 @@ package scion
 
 import (
 	"strings"
+	"unicode/utf8"
 )
 
 // Supported slash commands in work item comments.
@@ -25,6 +26,53 @@ type ParsedCommand struct {
 	RepoURL      string `json:"repo_url,omitempty"`
 	BaseBranch   string `json:"base_branch,omitempty"`
 	StopAll      bool   `json:"stop_all,omitempty"`
+	// AutoAgent is set by `--agent auto`: reuse the bound agent or an existing Hub agent before creating one.
+	AutoAgent bool `json:"auto_agent,omitempty"`
+}
+
+// AutoAgentKeyword is the `--agent` value requesting automatic agent selection.
+const AutoAgentKeyword = "auto"
+
+// IsAutoAgent reports whether ref is the `auto` agent keyword (case-insensitive).
+func IsAutoAgent(ref string) bool {
+	return strings.EqualFold(strings.TrimSpace(ref), AutoAgentKeyword)
+}
+
+var knownFlags = []string{"--new", "--all", "--agent", "--harness", "--repo", "--branch"}
+
+// normalizeFlagToken rewrites flags whose leading "--" was autocorrected into an em/en dash
+// (e.g. "—-agent", "—agent", "–agent", "−agent") back to "--agent". Tokens that do not resolve to a
+// known flag are returned unchanged so instruction text is never altered.
+func normalizeFlagToken(tok string) string {
+	if strings.HasPrefix(tok, "--") {
+		return tok
+	}
+	rest := tok
+	dashes := 0
+	for _, r := range tok {
+		if r == '-' {
+			dashes++
+		} else if r == '—' || r == '–' || r == '−' {
+			dashes += 2
+		} else {
+			break
+		}
+		rest = rest[utf8.RuneLen(r):]
+	}
+	if dashes < 2 || dashes > 3 || rest == "" {
+		return tok
+	}
+	candidate := "--" + rest
+	name := candidate
+	if idx := strings.IndexByte(candidate, '='); idx != -1 {
+		name = candidate[:idx]
+	}
+	for _, f := range knownFlags {
+		if strings.EqualFold(name, f) {
+			return f + candidate[len(name):]
+		}
+	}
+	return tok
 }
 
 var supportedCommands = map[string]bool{
@@ -70,7 +118,7 @@ func ParseSlashCommand(body string) ParsedCommand {
 	var instructionTokens []string
 	args := fields[1:]
 	for i := 0; i < len(args); i++ {
-		tok := args[i]
+		tok := normalizeFlagToken(args[i])
 		switch {
 		case tok == "--new":
 			out.NewAgent = true
@@ -99,6 +147,11 @@ func ParseSlashCommand(body string) ParsedCommand {
 		default:
 			instructionTokens = append(instructionTokens, tok)
 		}
+	}
+
+	if IsAutoAgent(out.TargetAgent) {
+		out.TargetAgent = ""
+		out.AutoAgent = true
 	}
 
 	inlineInstr := strings.Join(instructionTokens, " ")
