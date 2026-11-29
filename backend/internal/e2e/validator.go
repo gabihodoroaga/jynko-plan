@@ -6,6 +6,7 @@
 package e2e
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -323,6 +324,19 @@ func e2eDoRequest(method, targetURL string) (*http.Response, error) {
 	if err != nil {
 		return nil, err
 	}
+	if bearer := strings.TrimSpace(os.Getenv("JYNKO_E2E_BEARER_TOKEN")); bearer != "" {
+		req.Header.Set("Authorization", "Bearer "+bearer)
+	}
+	client := &http.Client{Timeout: 10 * time.Second}
+	return client.Do(req)
+}
+
+func e2eDoJSONRequest(method, targetURL string, body []byte) (*http.Response, error) {
+	req, err := http.NewRequest(method, targetURL, bytes.NewReader(body))
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Content-Type", "application/json")
 	if bearer := strings.TrimSpace(os.Getenv("JYNKO_E2E_BEARER_TOKEN")); bearer != "" {
 		req.Header.Set("Authorization", "Bearer "+bearer)
 	}
@@ -1618,6 +1632,9 @@ func CheckWorkItemDetailWithCtx(browser *rod.Browser, baseURL, outDir string, ct
 			// PLAN-14: pasting a file into the drawer's empty comment composer must not leave "Uploading ..." behind
 			assertCommentPasteUpload(drawerEl, "side drawer", &res)
 
+			// PLAN-17: the drawer exposes a Delete button guarded by a confirmation dialog (cancelled here)
+			assertWorkItemDeleteCancel(page, drawerEl, "side drawer", &res)
+
 			page.MustScreenshot(res.Screenshot)
 
 			// Navigate to full-page view via 'Open work item full page' button and capture ItemID
@@ -1776,8 +1793,140 @@ func CheckWorkItemDetailWithCtx(browser *rod.Browser, baseURL, outDir string, ct
 	}
 	cleanupTestCommentsFor(ctx.ProjectID, ctx.ItemID)
 
+	// PLAN-17: full page Delete button opens a confirmation dialog; Cancel keeps the item
+	assertWorkItemDeleteCancel(detailPage, detailPage, "full page", &res)
+	// PLAN-17: confirming the dialog deletes a throwaway work item and returns to the list
+	assertWorkItemDeleteConfirm(browser, baseURL, ctx, &res)
+
 	res.DurationMs = time.Since(start).Milliseconds()
 	return res
+}
+
+// assertWorkItemDeleteCancel opens the "Delete work item" confirmation dialog from the
+// given scope (drawer or full page), checks its content, and dismisses it via Cancel,
+// verifying the work item view remains open (PLAN-17).
+func assertWorkItemDeleteCancel(page *rod.Page, scope interface {
+	Has(selector string) (bool, *rod.Element, error)
+}, label string, res *ValidationCheckResult) {
+	hasBtn, btn, _ := scope.Has(`button[data-testid="delete-work-item-btn"][aria-label="Delete work item"]`)
+	if !hasBtn || btn == nil {
+		res.Passed = false
+		res.Errors = append(res.Errors, fmt.Sprintf("Work item %s is missing button[aria-label='Delete work item']", label))
+		return
+	}
+	btn.MustScrollIntoView()
+	btn.MustClick()
+	time.Sleep(250 * time.Millisecond)
+
+	hasDialog, dialogEl, _ := page.Has(`dialog[open] [data-testid="delete-work-item-dialog"]`)
+	if !hasDialog || dialogEl == nil {
+		res.Passed = false
+		res.Errors = append(res.Errors, fmt.Sprintf("Clicking Delete work item in the %s did not open the confirmation dialog (dialog[open] [data-testid='delete-work-item-dialog'])", label))
+		return
+	}
+	hasConfirm, _, _ := dialogEl.Has(`button[aria-label="Confirm delete work item"]`)
+	hasCancel, cancelBtn, _ := dialogEl.Has(`button[aria-label="Cancel delete work item"]`)
+	dialogText := dialogEl.MustText()
+	if hasConfirm && hasCancel && strings.Contains(dialogText, "cannot be undone") {
+		res.Assertions = append(res.Assertions, fmt.Sprintf("Work item %s Delete button opens a confirmation dialog with Cancel and 'Delete work item' actions", label))
+	} else {
+		res.Passed = false
+		res.Errors = append(res.Errors, fmt.Sprintf("Work item %s delete dialog check failed: hasConfirm=%v, hasCancel=%v, text=%q", label, hasConfirm, hasCancel, dialogText))
+	}
+	if hasCancel && cancelBtn != nil {
+		cancelBtn.MustClick()
+		time.Sleep(250 * time.Millisecond)
+	}
+	stillOpen, _, _ := page.Has(`dialog[open] [data-testid="delete-work-item-dialog"]`)
+	stillHasBtn, _, _ := scope.Has(`button[data-testid="delete-work-item-btn"]`)
+	if !stillOpen && stillHasBtn {
+		res.Assertions = append(res.Assertions, fmt.Sprintf("Cancelling the delete dialog in the %s closes it and keeps the work item", label))
+	} else {
+		res.Passed = false
+		res.Errors = append(res.Errors, fmt.Sprintf("Cancelling the %s delete dialog failed: dialogStillOpen=%v, viewStillPresent=%v", label, stillOpen, stillHasBtn))
+	}
+}
+
+// assertWorkItemDeleteConfirm creates a throwaway work item via the API, deletes it from
+// its full page through the confirmation dialog, and verifies the redirect plus a 404
+// from the API afterwards (PLAN-17).
+func assertWorkItemDeleteConfirm(browser *rod.Browser, baseURL string, ctx *E2EContext, res *ValidationCheckResult) {
+	if ctx.ProjectID == "" {
+		return
+	}
+	apiBase := e2eBackendBaseURLFor(baseURL)
+	itemURL := apiBase + "/api/v1/projects/" + ctx.ProjectID + "/items"
+	body, _ := json.Marshal(map[string]string{"title": "E2E Delete Me Work Item"})
+	resp, err := e2eDoJSONRequest(http.MethodPost, itemURL, body)
+	if err != nil {
+		res.Passed = false
+		res.Errors = append(res.Errors, fmt.Sprintf("Failed to create throwaway work item for delete check: %v", err))
+		return
+	}
+	var created struct {
+		ID string `json:"id"`
+	}
+	decodeErr := json.NewDecoder(resp.Body).Decode(&created)
+	_ = resp.Body.Close()
+	if decodeErr != nil || created.ID == "" || resp.StatusCode != http.StatusCreated {
+		res.Passed = false
+		res.Errors = append(res.Errors, fmt.Sprintf("Failed to create throwaway work item for delete check (status=%d)", resp.StatusCode))
+		return
+	}
+	deleted := false
+	defer func() {
+		if !deleted {
+			if r, err := e2eDoRequest(http.MethodDelete, itemURL+"/"+created.ID); err == nil {
+				_ = r.Body.Close()
+			}
+		}
+	}()
+
+	page := newViewportPage(browser, baseURL+"/projects/"+ctx.ProjectID+"/work-items/"+created.ID)
+	defer page.MustClose()
+
+	hasBtn, btn, _ := page.Has(`button[data-testid="delete-work-item-btn"]`)
+	if !hasBtn || btn == nil {
+		res.Passed = false
+		res.Errors = append(res.Errors, "Throwaway work item full page is missing button[data-testid='delete-work-item-btn']")
+		return
+	}
+	btn.MustClick()
+	time.Sleep(250 * time.Millisecond)
+	hasConfirm, confirmBtn, _ := page.Has(`dialog[open] [data-testid="delete-work-item-dialog"] button[aria-label="Confirm delete work item"]`)
+	if !hasConfirm || confirmBtn == nil {
+		res.Passed = false
+		res.Errors = append(res.Errors, "Delete work item confirmation dialog did not expose button[aria-label='Confirm delete work item']")
+		return
+	}
+	confirmBtn.MustClick()
+
+	listSuffix := "/projects/" + ctx.ProjectID + "/work-items"
+	redirected := false
+	deadline := time.Now().Add(6 * time.Second)
+	for time.Now().Before(deadline) {
+		u := strings.TrimRight(strings.Split(page.MustInfo().URL, "?")[0], "/")
+		if strings.HasSuffix(u, listSuffix) {
+			redirected = true
+			break
+		}
+		time.Sleep(150 * time.Millisecond)
+	}
+
+	status := 0
+	if r, err := e2eDoRequest(http.MethodGet, itemURL+"/"+created.ID); err == nil {
+		status = r.StatusCode
+		_ = r.Body.Close()
+	}
+	if status == http.StatusNotFound {
+		deleted = true
+	}
+	if redirected && deleted {
+		res.Assertions = append(res.Assertions, "Confirming the delete dialog removes the work item (API returns 404) and returns to the Work items list")
+	} else {
+		res.Passed = false
+		res.Errors = append(res.Errors, fmt.Sprintf("Confirmed work item delete failed: redirected=%v, getStatusAfterDelete=%d", redirected, status))
+	}
 }
 
 // -----------------------------------------------------------------------------
