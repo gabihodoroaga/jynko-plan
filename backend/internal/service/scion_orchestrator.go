@@ -163,10 +163,23 @@ func (o *ScionOrchestrator) Execute(
 		parsed.NewAgent = true
 		explicitTarget = ""
 	}
-	autoFromSettings := false
 	if explicitTarget == "" && !parsed.NewAgent && parsed.Command != scion.CmdStop && settings.ScionAlwaysAuto {
-		explicitTarget = "auto"
-		autoFromSettings = true
+		parsed.AutoAgent = true
+	}
+	if scion.IsAutoAgent(explicitTarget) {
+		// `--agent auto` (or target_agent_id "auto"): pick an existing agent automatically instead of
+		// treating "auto" as a strict agent name.
+		parsed.AutoAgent = true
+		explicitTarget = ""
+	}
+	if explicitTarget == "" && parsed.AutoAgent {
+		rolePrefix := "impl"
+		if parsed.Command == scion.CmdReview {
+			rolePrefix = "rev"
+		}
+		explicitTarget = o.resolveAutoAgentID(ctx, projectSlug, rolePrefix, proj.KeyPrefix)
+	} else if explicitTarget != "" {
+		explicitTarget = o.resolveTargetAgentID(ctx, projectSlug, explicitTarget)
 	}
 
 	summary := &DispatchSummary{
@@ -175,28 +188,7 @@ func (o *ScionOrchestrator) Execute(
 	}
 
 	var sysBody string
-	if strings.EqualFold(explicitTarget, "auto") {
-		rolePrefix := "impl"
-		if parsed.Command == scion.CmdReview {
-			rolePrefix = "rev"
-		}
-		resolvedAuto := o.resolveAutoAgentID(ctx, projectSlug, rolePrefix, proj.KeyPrefix)
-		if resolvedAuto != "" {
-			explicitTarget = resolvedAuto
-		} else if autoFromSettings {
-			explicitTarget = ""
-		} else {
-			prefix := strings.ToLower(strings.TrimSpace(proj.KeyPrefix))
-			summary.OK = false
-			summary.Error = fmt.Sprintf("no available agent matching \"%s-%s-*\" found in project %q", rolePrefix, prefix, projectSlug)
-			sysBody = fmt.Sprintf("Could not execute `/%s`: %s.", parsed.Command, summary.Error)
-		}
-	} else if explicitTarget != "" {
-		explicitTarget = o.resolveTargetAgentID(ctx, projectSlug, explicitTarget)
-	}
-
-	if summary.OK {
-		switch parsed.Command {
+	switch parsed.Command {
 	case scion.CmdStop:
 		var toStop []string
 		if explicitTarget != "" {
@@ -259,6 +251,8 @@ func (o *ScionOrchestrator) Execute(
 			TargetID:     targetID,
 			StrictTarget: explicitTarget != "",
 			ForceNew:     parsed.NewAgent,
+			AutoSelect:   parsed.AutoAgent,
+			ExcludeIDs:   []string{item.ReviewAgentID},
 			DefaultSlug:  fmt.Sprintf("impl-%s", strings.ToLower(item.Key)),
 			ProjectSlug:  projectSlug,
 			Template:     templateName,
@@ -303,6 +297,8 @@ func (o *ScionOrchestrator) Execute(
 			TargetID:     targetID,
 			StrictTarget: explicitTarget != "",
 			ForceNew:     parsed.NewAgent,
+			AutoSelect:   parsed.AutoAgent,
+			ExcludeIDs:   []string{item.ImplAgentID},
 			DefaultSlug:  fmt.Sprintf("rev-%s", strings.ToLower(item.Key)),
 			ProjectSlug:  projectSlug,
 			Template:     templateName,
@@ -331,7 +327,6 @@ func (o *ScionOrchestrator) Execute(
 				action, nonEmptyOrDefault(agent.Name, agent.ID), agent.ID, harness)
 		}
 	}
-	}
 
 	sysAuthor := model.UserContext{
 		UserID: "scion-orchestrator",
@@ -351,13 +346,17 @@ type dispatchParams struct {
 	TargetID     string
 	StrictTarget bool
 	ForceNew     bool
-	DefaultSlug  string
-	ProjectSlug  string
-	Template     string
-	Harness      string
-	Prompt       string
-	ProjectID    string
-	User         model.UserContext
+	// AutoSelect (`--agent auto`) additionally allows reusing an idle Hub agent with a matching harness.
+	AutoSelect bool
+	// ExcludeIDs are agents that must not be picked during auto-selection (e.g. the item's other bound agent).
+	ExcludeIDs  []string
+	DefaultSlug string
+	ProjectSlug string
+	Template    string
+	Harness     string
+	Prompt      string
+	ProjectID   string
+	User        model.UserContext
 }
 
 func (o *ScionOrchestrator) dispatchToAgent(ctx context.Context, p dispatchParams) (*scion.Agent, string, error) {
@@ -372,6 +371,16 @@ func (o *ScionOrchestrator) dispatchToAgent(ctx context.Context, p dispatchParam
 		}
 		if !errors.Is(err, scion.ErrAgentNotFound) || p.StrictTarget {
 			return nil, "", fmt.Errorf("target agent %q not found or unreachable: %w", p.TargetID, err)
+		}
+	}
+
+	// Before creating a new agent, reuse an existing Hub agent (same default slug, or with --agent auto an
+	// idle agent with the same harness) so repeated dispatches do not spawn duplicates.
+	if !p.ForceNew && !p.StrictTarget {
+		if existing := o.findReusableAgent(ctx, p); existing != nil {
+			if err := o.client.EnsureRunningAndSendMessage(ctx, existing.ID, p.Prompt); err == nil {
+				return existing, "messaged", nil
+			}
 		}
 	}
 
@@ -458,6 +467,91 @@ func isAgentAvailable(a scion.Agent) bool {
 		return false
 	}
 	return true
+}
+
+// findReusableAgent looks up an existing Hub agent for the dispatch: first one whose slug/name matches the
+// default slug (e.g. impl-plan-21), then — only with AutoSelect — an idle agent with the same harness.
+func (o *ScionOrchestrator) findReusableAgent(ctx context.Context, p dispatchParams) *scion.Agent {
+	if o.client == nil {
+		return nil
+	}
+	agents, err := o.client.ListAgents(ctx, p.ProjectSlug)
+	if err != nil || len(agents) == 0 {
+		return nil
+	}
+	skip := map[string]bool{strings.TrimSpace(p.TargetID): true}
+	for _, id := range p.ExcludeIDs {
+		skip[strings.TrimSpace(id)] = true
+	}
+	usable := func(a scion.Agent) bool {
+		if a.ID == "" || skip[a.ID] {
+			return false
+		}
+		switch strings.ToLower(strings.TrimSpace(a.Phase)) {
+		case "error", "failed", "deleted", "deleting":
+			return false
+		}
+		return true
+	}
+
+	slug := strings.ToLower(strings.TrimSpace(p.DefaultSlug))
+	prefixed := strings.ToLower(strings.TrimSpace(p.ProjectSlug)) + "--" + slug
+	if slug != "" {
+		for _, a := range agents {
+			if !usable(a) {
+				continue
+			}
+			for _, n := range []string{a.Slug, a.Name} {
+				n = strings.ToLower(strings.TrimSpace(n))
+				if n != "" && (n == slug || n == prefixed) {
+					cp := a
+					return &cp
+				}
+			}
+		}
+	}
+
+	if !p.AutoSelect {
+		return nil
+	}
+	harness := strings.ToLower(strings.TrimSpace(p.Harness))
+	for _, a := range agents {
+		if !usable(a) || !isIdleAgent(a) {
+			continue
+		}
+		ah := strings.ToLower(strings.TrimSpace(nonEmptyOrDefault(a.Harness, a.HarnessConfig)))
+		// An agent whose harness is unknown cannot be proven compatible, so it is skipped when a
+		// specific harness is requested.
+		if harness != "" && ah != harness {
+			continue
+		}
+		cp := a
+		return &cp
+	}
+	return nil
+}
+
+// isIdleAgent reports whether an agent is not currently busy with another task. An agent that has not
+// reported any activity yet is only treated as idle when it is parked (stopped/suspended/halted); a
+// freshly created or running agent without activity may still be starting up on another item's task,
+// so it is not picked by --agent auto.
+func isIdleAgent(a scion.Agent) bool {
+	phase := strings.ToLower(strings.TrimSpace(a.Phase))
+	switch strings.ToLower(strings.TrimSpace(a.Activity)) {
+	case "idle", "completed", "waiting_for_input":
+		switch phase {
+		case "running", "suspended", "stopped", "halted":
+			return true
+		}
+		return false
+	case "":
+		switch phase {
+		case "suspended", "stopped", "halted":
+			return true
+		}
+		return false
+	}
+	return false
 }
 
 func (o *ScionOrchestrator) resolveTargetAgentID(ctx context.Context, projectSlug, targetRef string) string {

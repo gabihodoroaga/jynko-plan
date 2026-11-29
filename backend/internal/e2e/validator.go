@@ -1595,7 +1595,7 @@ func CheckWorkItemDetailWithCtx(browser *rod.Browser, baseURL, outDir string, ct
 			res.Assertions = append(res.Assertions, "Opening a work item in the side drawer fetches its latest version from the server (GET .../items/:id)")
 		} else {
 			res.Passed = false
-			res.Errors = append(res.Errors, "Opening the work item drawer did not request GET .../items/item-1")
+			res.Errors = append(res.Errors, "Opening the work item drawer did not request GET .../items/:id")
 		}
 		if hasDrawer, drawerEl, _ := page.Has(`app-work-item-detail-drawer aside`); hasDrawer && drawerEl != nil {
 			drawerText := drawerEl.MustText()
@@ -1631,6 +1631,9 @@ func CheckWorkItemDetailWithCtx(browser *rod.Browser, baseURL, outDir string, ct
 			}
 			// PLAN-14: pasting a file into the drawer's empty comment composer must not leave "Uploading ..." behind
 			assertCommentPasteUpload(drawerEl, "side drawer", &res)
+
+			// PLAN-20: drawer header layout, icon-only actions and item refresh
+			assertWorkItemHeaderLayout(page, drawerEl, "side drawer", "work-item-drawer-actions", itemPathSuffix, true, &res)
 
 			// PLAN-17: the drawer exposes a Delete button guarded by a confirmation dialog (cancelled here)
 			assertWorkItemDeleteCancel(page, drawerEl, "side drawer", &res)
@@ -1739,6 +1742,9 @@ func CheckWorkItemDetailWithCtx(browser *rod.Browser, baseURL, outDir string, ct
 		res.Passed = false
 		res.Errors = append(res.Errors, fmt.Sprintf("Full-page Work Item view failed assertions: hasTopProps=%v, hasStartDate=%v, hasDueDate=%v, hasEstimate=%v, hasAutoGrowDesc=%v, hasBackLink=%v, hasAttachments=%v", hasTopPropsPage, hasStartDateBtn, hasDueDateBtn, hasEstimateBtn, hasAutoGrowDesc, hasBackLink, hasAttachmentsPage))
 	}
+
+	// PLAN-20: full page header layout, icon-only actions and item refresh
+	assertWorkItemHeaderLayout(detailPage, detailPage.MustElement("main"), "full page", "work-item-page-actions", fullItemPath, false, &res)
 
 	// PLAN-14: pasting a file into an empty comment must replace the inline "Uploading ..." placeholder
 	assertCommentPasteUpload(detailPage, "full page", &res)
@@ -1866,6 +1872,89 @@ func assertDrawerBackdropMouseDown(browser *rod.Browser, listURL, itemKey string
 	} else {
 		res.Passed = false
 		res.Errors = append(res.Errors, "Work item drawer did not close on a mousedown on its backdrop ([data-testid='work-item-drawer-backdrop'])")
+	}
+}
+
+// assertWorkItemHeaderLayout verifies PLAN-20 on the work item drawer / full page (scope = the drawer
+// aside or the full page main): the item key is plain text (not a bordered chip), Assignee and Cycle
+// sit directly below the editable title (which advertises that it is editable), the header actions are
+// icon-only with Delete first and a Refresh button that re-fetches the item, the Close button (drawer
+// only) is bordered like a button, and the Start/Due date pills share the dropdown trigger styling.
+func assertWorkItemHeaderLayout(page *rod.Page, scope *rod.Element, label, actionsTestID, itemPathSuffix string, isDrawer bool, res *ValidationCheckResult) {
+	info := scope.MustEval(`(actionsTestID, isDrawer) => {
+		const q = (sel) => this.querySelector(sel);
+		const out = {};
+		const key = q('[data-testid="work-item-key"]');
+		if (key) {
+			const ks = getComputedStyle(key);
+			out.keyPlain = parseFloat(ks.borderTopWidth) === 0 && (ks.backgroundColor === 'rgba(0, 0, 0, 0)' || ks.backgroundColor === 'transparent');
+		}
+		const title = q('input[aria-label="Work item title"]');
+		const assignee = q('[data-testid="work-item-assignment-properties"] button[aria-label="Work item assignee"]');
+		const cycle = q('[data-testid="work-item-assignment-properties"] button[aria-label="Work item cycle"]');
+		const props = q('[data-testid="work-item-top-properties"]');
+		if (title && assignee && cycle && props) {
+			const t = title.getBoundingClientRect();
+			const a = assignee.getBoundingClientRect();
+			const c = cycle.getBoundingClientRect();
+			const p = props.getBoundingClientRect();
+			out.assignmentBelowTitle = a.top >= t.bottom - 1 && c.top >= t.bottom - 1 && a.bottom <= p.top + 1;
+		}
+		if (title) {
+			const field = title.closest('[data-testid="work-item-title-field"]');
+			out.titleEditable = !!field && title.getAttribute('title') === 'Click to edit title' && !!field.querySelector('[data-testid="work-item-title-edit-hint"]');
+		}
+		const actions = q('[data-testid="' + actionsTestID + '"]');
+		if (actions) {
+			const btns = Array.from(actions.querySelectorAll('button'));
+			out.actionsIconOnly = btns.length > 0 && btns.every((b) => b.textContent.trim() === '' && !!b.querySelector('svg'));
+			out.deleteFirst = btns.length > 0 && btns[0].getAttribute('data-testid') === 'delete-work-item-btn';
+			out.hasRefresh = btns.some((b) => b.getAttribute('aria-label') === 'Refresh work item');
+			if (isDrawer) {
+				const close = actions.querySelector('button[aria-label="Close work item drawer"]');
+				out.closeIsButton = !!close && parseFloat(getComputedStyle(close).borderTopWidth) >= 1;
+			} else {
+				out.closeIsButton = true;
+			}
+		}
+		const ref = q('button[aria-label="Work item status"]');
+		const start = q('button[aria-label="Work item start date"]');
+		const due = q('button[aria-label="Work item due date"]');
+		if (ref && start && due) {
+			const rs = getComputedStyle(ref);
+			const same = (el) => {
+				const s = getComputedStyle(el);
+				return s.borderTopColor === rs.borderTopColor && s.borderTopLeftRadius === rs.borderTopLeftRadius &&
+					s.fontSize === rs.fontSize && Math.abs(el.getBoundingClientRect().height - ref.getBoundingClientRect().height) <= 1;
+			};
+			out.datesMatchDropdowns = same(start) && same(due);
+		}
+		return out;
+	}`, actionsTestID, isDrawer)
+	keyPlain := info.Get("keyPlain").Bool()
+	assignmentBelowTitle := info.Get("assignmentBelowTitle").Bool()
+	titleEditable := info.Get("titleEditable").Bool()
+	actionsIconOnly := info.Get("actionsIconOnly").Bool()
+	deleteFirst := info.Get("deleteFirst").Bool()
+	hasRefresh := info.Get("hasRefresh").Bool()
+	closeIsButton := info.Get("closeIsButton").Bool()
+	datesMatch := info.Get("datesMatchDropdowns").Bool()
+	if keyPlain && assignmentBelowTitle && titleEditable && actionsIconOnly && deleteFirst && hasRefresh && closeIsButton && datesMatch {
+		res.Assertions = append(res.Assertions, fmt.Sprintf("Work item %s header (PLAN-20): plain item key, Assignee/Cycle below the editable title, icon-only actions with Delete first and Refresh, bordered Close button, and Start/Due date pills styled like the other dropdowns", label))
+	} else {
+		res.Passed = false
+		res.Errors = append(res.Errors, fmt.Sprintf("Work item %s PLAN-20 header layout failed: keyPlain=%v, assignmentBelowTitle=%v, titleEditable=%v, actionsIconOnly=%v, deleteFirst=%v, hasRefresh=%v, closeIsButton=%v, datesMatchDropdowns=%v", label, keyPlain, assignmentBelowTitle, titleEditable, actionsIconOnly, deleteFirst, hasRefresh, closeIsButton, datesMatch))
+	}
+
+	if hasRefresh {
+		before := countAPIRequests(page, itemPathSuffix)
+		scope.MustElement(`button[aria-label="Refresh work item"]`).MustClick()
+		if n := waitForAPIRequests(page, itemPathSuffix, before+1, 4*time.Second); n > before {
+			res.Assertions = append(res.Assertions, fmt.Sprintf("Work item %s Refresh button re-fetches the item from the server (GET ...%s)", label, itemPathSuffix))
+		} else {
+			res.Passed = false
+			res.Errors = append(res.Errors, fmt.Sprintf("Clicking Refresh work item in the %s did not request GET ...%s", label, itemPathSuffix))
+		}
 	}
 }
 

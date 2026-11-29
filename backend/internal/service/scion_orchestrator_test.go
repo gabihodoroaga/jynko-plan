@@ -343,28 +343,7 @@ func TestScionOrchestrator_AutoAgent(t *testing.T) {
 		t.Fatalf("expected impl-jyn-22 (uuid-run-22) messaged, got %v", hub.messagedIDs)
 	}
 
-	// 2. /implement --agent=auto fails cleanly when no matching impl-<prefix>-* agent is available
-	orch, _, hub = newScionOrchestratorTestFixture()
-	hub.orderedAgents = []scion.Agent{
-		{ID: "uuid-rev-1", Slug: "rev-jyn-1", Name: "rev-jyn-1", Phase: "running"},
-	}
-	parsed = scion.ParseSlashCommand("/implement --agent=auto fix the bug")
-	pre, err = orch.Precheck(ctx, "proj-1", "item-1", parsed)
-	if err != nil {
-		t.Fatalf("Precheck failed: %v", err)
-	}
-	cmt, summary = orch.Execute(ctx, pre, user, "")
-	if summary.OK {
-		t.Fatalf("expected DispatchSummary.OK == false when no impl-jyn-* agent is available, got %+v", summary)
-	}
-	if len(hub.createdReqs) != 0 {
-		t.Fatalf("expected 0 CreateAgent calls, got %d", len(hub.createdReqs))
-	}
-	if cmt == nil || !strings.Contains(cmt.Body, "impl-jyn-*") {
-		t.Fatalf("expected system error comment mentioning impl-jyn-*, got %+v", cmt)
-	}
-
-	// 3. ProjectSettings.ScionAlwaysAuto = true automatically resolves impl-<prefix>-* when --agent is omitted
+	// 2. ProjectSettings.ScionAlwaysAuto = true automatically resolves impl-<prefix>-* when --agent is omitted
 	orch, _, hub = newScionOrchestratorTestFixture()
 	orch.projectSvc.repo.(*scionTestProjectRepo).projects["proj-1"].Settings.ScionAlwaysAuto = true
 	hub.orderedAgents = []scion.Agent{
@@ -382,7 +361,7 @@ func TestScionOrchestrator_AutoAgent(t *testing.T) {
 		t.Fatalf("expected ScionAlwaysAuto to message uuid-run-22, got summary=%+v messaged=%v", summary, hub.messagedIDs)
 	}
 
-	// 4. ScionAlwaysAuto = true falls back to CreateAgent when no impl-<prefix>-* agent exists yet
+	// 3. ScionAlwaysAuto = true falls back to CreateAgent when no impl-<prefix>-* agent exists yet
 	orch, _, hub = newScionOrchestratorTestFixture()
 	orch.projectSvc.repo.(*scionTestProjectRepo).projects["proj-1"].Settings.ScionAlwaysAuto = true
 	hub.orderedAgents = []scion.Agent{}
@@ -396,7 +375,7 @@ func TestScionOrchestrator_AutoAgent(t *testing.T) {
 		t.Fatalf("expected ScionAlwaysAuto fallback to CreateAgent when none exist, got summary=%+v created=%d", summary, len(hub.createdReqs))
 	}
 
-	// 5. /review --agent=auto picks the first available rev-<prefix>-* agent (ignoring impl-<prefix>-*)
+	// 4. /review --agent=auto picks the first available rev-<prefix>-* agent (ignoring impl-<prefix>-*)
 	orch, _, hub = newScionOrchestratorTestFixture()
 	hub.orderedAgents = []scion.Agent{
 		{ID: "uuid-impl-22", Slug: "impl-jyn-22", Name: "impl-jyn-22", Phase: "running"},
@@ -414,19 +393,97 @@ func TestScionOrchestrator_AutoAgent(t *testing.T) {
 	if !summary.OK || summary.Action != "messaged" || len(hub.messagedIDs) != 1 || hub.messagedIDs[0] != "uuid-rev-5" {
 		t.Fatalf("expected /review --agent=auto to message uuid-rev-5, got summary=%+v messaged=%v", summary, hub.messagedIDs)
 	}
+}
 
-	// 6. /review --agent=auto fails with rev-<prefix>-* error when only impl-<prefix>-* exists
+func TestScionOrchestrator_AutoAgentReusesExisting(t *testing.T) {
+	ctx := context.Background()
+	user := model.UserContext{UserID: "u-1", Name: "Alice", Email: "alice@example.com"}
+	run := func(t *testing.T, hub *scionTestHubClient, orch *ScionOrchestrator, body, override string) *DispatchSummary {
+		t.Helper()
+		pre, err := orch.Precheck(ctx, "proj-1", "item-1", scion.ParseSlashCommand(body))
+		if err != nil {
+			t.Fatalf("Precheck failed: %v", err)
+		}
+		_, summary := orch.Execute(ctx, pre, user, override)
+		return summary
+	}
+
+	// 1. PLAN-21 repro: "—-agent auto" with an existing Hub agent named impl-jyn-99 messages it, no create.
+	orch, itemRepo, hub := newScionOrchestratorTestFixture()
+	hub.agents["bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"] = scion.Agent{ID: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", Slug: "impl-jyn-99", Name: "impl-jyn-99", Phase: "stopped"}
+	s := run(t, hub, orch, "/implement —-agent auto", "")
+	if !s.OK || s.Action != "messaged" || s.AgentID != "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" || len(hub.createdReqs) != 0 {
+		t.Fatalf("expected reuse of impl-jyn-99, got %+v created=%d", s, len(hub.createdReqs))
+	}
+	if itemRepo.items["item-1"].ImplAgentID != "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" {
+		t.Fatalf("expected item bound to reused agent, got %q", itemRepo.items["item-1"].ImplAgentID)
+	}
+
+	// 2. --agent auto with a bound agent messages the bound agent.
+	orch, itemRepo, hub = newScionOrchestratorTestFixture()
+	itemRepo.items["item-1"].ImplAgentID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+	s = run(t, hub, orch, "/implement --agent auto continue", "")
+	if !s.OK || s.Action != "messaged" || s.AgentID != "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" {
+		t.Fatalf("expected bound agent messaged, got %+v", s)
+	}
+
+	// 3. --agent auto with no bound/slug match reuses an idle agent with the same harness.
 	orch, _, hub = newScionOrchestratorTestFixture()
-	hub.orderedAgents = []scion.Agent{
-		{ID: "uuid-impl-22", Slug: "impl-jyn-22", Name: "impl-jyn-22", Phase: "running"},
+	hub.agents = map[string]scion.Agent{
+		"cccccccc-cccc-4ccc-8ccc-cccccccccccc": {ID: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", Name: "busy", Harness: "claude", Phase: "running", Activity: "working"},
+		"eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee": {ID: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee", Name: "other-harness", Harness: "gemini", Phase: "running", Activity: "idle"},
+		"ffffffff-ffff-4fff-8fff-ffffffffffff": {ID: "ffffffff-ffff-4fff-8fff-ffffffffffff", Name: "idle-claude", Harness: "claude", Phase: "running", Activity: "idle"},
 	}
-	parsed = scion.ParseSlashCommand("/review --agent=auto check security")
-	pre, err = orch.Precheck(ctx, "proj-1", "item-1", parsed)
-	if err != nil {
-		t.Fatalf("Precheck failed: %v", err)
+	s = run(t, hub, orch, "/implement --agent=auto", "")
+	if !s.OK || s.AgentID != "ffffffff-ffff-4fff-8fff-ffffffffffff" || len(hub.createdReqs) != 0 {
+		t.Fatalf("expected idle claude agent reused, got %+v created=%d", s, len(hub.createdReqs))
 	}
-	cmt, summary = orch.Execute(ctx, pre, user, "")
-	if summary.OK || len(hub.createdReqs) != 0 || cmt == nil || !strings.Contains(cmt.Body, "rev-jyn-*") {
-		t.Fatalf("expected /review --agent=auto to fail with rev-jyn-* message, got summary=%+v cmt=%+v", summary, cmt)
+
+	// 3b. --agent auto skips agents with an unknown harness and agents that have not reported activity
+	// yet while created/running (they may be starting up on another task); a parked agent with no
+	// activity is still reusable.
+	orch, _, hub = newScionOrchestratorTestFixture()
+	hub.agents = map[string]scion.Agent{
+		"11111111-1111-4111-8111-111111111111": {ID: "11111111-1111-4111-8111-111111111111", Name: "no-harness", Phase: "running", Activity: "idle"},
+		"22222222-2222-4222-8222-222222222222": {ID: "22222222-2222-4222-8222-222222222222", Name: "just-created", Harness: "claude", Phase: "created"},
+		"33333333-3333-4333-8333-333333333333": {ID: "33333333-3333-4333-8333-333333333333", Name: "starting", Harness: "claude", Phase: "running"},
+	}
+	s = run(t, hub, orch, "/implement --agent auto", "")
+	if !s.OK || s.Action != "created" || len(hub.createdReqs) != 1 {
+		t.Fatalf("expected create when only unknown-harness/starting agents exist, got %+v", s)
+	}
+	orch, _, hub = newScionOrchestratorTestFixture()
+	hub.agents = map[string]scion.Agent{
+		"44444444-4444-4444-8444-444444444444": {ID: "44444444-4444-4444-8444-444444444444", Name: "parked", HarnessConfig: "claude", Phase: "stopped"},
+	}
+	s = run(t, hub, orch, "/implement --agent auto", "")
+	if !s.OK || s.AgentID != "44444444-4444-4444-8444-444444444444" || len(hub.createdReqs) != 0 {
+		t.Fatalf("expected parked claude agent reused, got %+v created=%d", s, len(hub.createdReqs))
+	}
+
+	// 4. target_agent_id override "auto" behaves the same and is not a strict failure.
+	orch, _, hub = newScionOrchestratorTestFixture()
+	hub.agents = map[string]scion.Agent{}
+	s = run(t, hub, orch, "/implement go", "auto")
+	if !s.OK || s.Action != "created" || len(hub.createdReqs) != 1 {
+		t.Fatalf("expected create when nothing reusable exists, got %+v", s)
+	}
+
+	// 5. Without auto, an idle unrelated agent is NOT hijacked; a new one is created.
+	orch, _, hub = newScionOrchestratorTestFixture()
+	hub.agents = map[string]scion.Agent{
+		"ffffffff-ffff-4fff-8fff-ffffffffffff": {ID: "ffffffff-ffff-4fff-8fff-ffffffffffff", Name: "idle-claude", Harness: "claude", Phase: "running", Activity: "idle"},
+	}
+	s = run(t, hub, orch, "/implement go", "")
+	if !s.OK || s.Action != "created" {
+		t.Fatalf("expected create without auto, got %+v", s)
+	}
+
+	// 6. --new still forces creation even if a same-slug agent exists.
+	orch, _, hub = newScionOrchestratorTestFixture()
+	hub.agents["bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"] = scion.Agent{ID: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", Slug: "impl-jyn-99", Name: "impl-jyn-99", Phase: "running"}
+	s = run(t, hub, orch, "/implement --new", "")
+	if !s.OK || s.Action != "created" {
+		t.Fatalf("expected --new to create, got %+v", s)
 	}
 }
