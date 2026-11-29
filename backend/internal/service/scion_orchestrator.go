@@ -163,8 +163,10 @@ func (o *ScionOrchestrator) Execute(
 		parsed.NewAgent = true
 		explicitTarget = ""
 	}
-	if explicitTarget != "" {
-		explicitTarget = o.resolveTargetAgentID(ctx, projectSlug, explicitTarget)
+	autoFromSettings := false
+	if explicitTarget == "" && !parsed.NewAgent && parsed.Command != scion.CmdStop && settings.ScionAlwaysAuto {
+		explicitTarget = "auto"
+		autoFromSettings = true
 	}
 
 	summary := &DispatchSummary{
@@ -173,7 +175,28 @@ func (o *ScionOrchestrator) Execute(
 	}
 
 	var sysBody string
-	switch parsed.Command {
+	if strings.EqualFold(explicitTarget, "auto") {
+		rolePrefix := "impl"
+		if parsed.Command == scion.CmdReview {
+			rolePrefix = "rev"
+		}
+		resolvedAuto := o.resolveAutoAgentID(ctx, projectSlug, rolePrefix, proj.KeyPrefix)
+		if resolvedAuto != "" {
+			explicitTarget = resolvedAuto
+		} else if autoFromSettings {
+			explicitTarget = ""
+		} else {
+			prefix := strings.ToLower(strings.TrimSpace(proj.KeyPrefix))
+			summary.OK = false
+			summary.Error = fmt.Sprintf("no available agent matching \"%s-%s-*\" found in project %q", rolePrefix, prefix, projectSlug)
+			sysBody = fmt.Sprintf("Could not execute `/%s`: %s.", parsed.Command, summary.Error)
+		}
+	} else if explicitTarget != "" {
+		explicitTarget = o.resolveTargetAgentID(ctx, projectSlug, explicitTarget)
+	}
+
+	if summary.OK {
+		switch parsed.Command {
 	case scion.CmdStop:
 		var toStop []string
 		if explicitTarget != "" {
@@ -308,6 +331,7 @@ func (o *ScionOrchestrator) Execute(
 				action, nonEmptyOrDefault(agent.Name, agent.ID), agent.ID, harness)
 		}
 	}
+	}
 
 	sysAuthor := model.UserContext{
 		UserID: "scion-orchestrator",
@@ -382,6 +406,58 @@ func (o *ScionOrchestrator) dispatchToAgent(ctx context.Context, p dispatchParam
 		return nil, "", err
 	}
 	return created, "created", nil
+}
+
+func (o *ScionOrchestrator) resolveAutoAgentID(ctx context.Context, projectSlug, rolePrefix, keyPrefix string) string {
+	if o.client == nil {
+		return ""
+	}
+	prefix := strings.ToLower(strings.TrimSpace(keyPrefix))
+	if prefix == "" {
+		return ""
+	}
+	role := strings.ToLower(strings.TrimSpace(rolePrefix))
+	if role == "" {
+		role = "impl"
+	}
+	patternPrefix := role + "-" + prefix + "-"
+	agents, err := o.client.ListAgents(ctx, projectSlug)
+	if err != nil {
+		return ""
+	}
+	var fallbackID string
+	for _, a := range agents {
+		if a.ID == "" || !isAgentAvailable(a) {
+			continue
+		}
+		slugLower := strings.ToLower(strings.TrimSpace(a.Slug))
+		nameLower := strings.ToLower(strings.TrimSpace(a.Name))
+		if !strings.HasPrefix(slugLower, patternPrefix) && !strings.HasPrefix(nameLower, patternPrefix) {
+			continue
+		}
+		phase := strings.ToLower(strings.TrimSpace(a.Phase))
+		if phase == "running" || phase == "suspended" {
+			return a.ID
+		}
+		if fallbackID == "" {
+			fallbackID = a.ID
+		}
+	}
+	return fallbackID
+}
+
+func isAgentAvailable(a scion.Agent) bool {
+	phase := strings.ToLower(strings.TrimSpace(a.Phase))
+	switch phase {
+	case "error", "failed", "deleting", "terminated":
+		return false
+	}
+	activity := strings.ToLower(strings.TrimSpace(a.Activity))
+	switch activity {
+	case "thinking", "working", "executing", "busy", "running":
+		return false
+	}
+	return true
 }
 
 func (o *ScionOrchestrator) resolveTargetAgentID(ctx context.Context, projectSlug, targetRef string) string {

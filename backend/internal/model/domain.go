@@ -43,6 +43,7 @@ type ProjectSettings struct {
 
 	// Scion AI Agent & Slash-Command Integration Settings
 	ScionEnabled            bool   `firestore:"scion_enabled" json:"scion_enabled"`
+	ScionAlwaysAuto         bool   `firestore:"scion_always_auto" json:"scion_always_auto"`
 	DefaultGitRepoURL       string `firestore:"default_git_repo_url,omitempty" json:"default_git_repo_url"`
 	DefaultBaseBranch       string `firestore:"default_base_branch,omitempty" json:"default_base_branch"`
 	ScionProjectSlug        string `firestore:"scion_project_slug,omitempty" json:"scion_project_slug"`
@@ -88,6 +89,7 @@ func DefaultProjectSettings() *ProjectSettings {
 		CreateVersionOnEverySave:         true,
 		BackgroundColor:                  "DEFAULT",
 		ScionEnabled:                     false,
+		ScionAlwaysAuto:                  false,
 		DefaultBaseBranch:                "dev",
 		ScionProjectSlug:                 "global",
 		ScionTemplate:                    "jynko-dev",

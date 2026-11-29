@@ -830,6 +830,27 @@ import { ALL_STATUSES, Project, ProjectMember, ProjectRole, ScionDefaults } from
                 />
               </label>
 
+              <label class="py-2 flex items-center justify-between gap-4 cursor-pointer">
+                <div>
+                  <div class="text-xs font-medium text-[#111827]">Always use auto agent (--agent=auto)</div>
+                  <div class="text-[11px] text-[#6B7280]">
+                    Automatically pick the first available impl-{{ proj.key_prefix.toLowerCase() }}-* (or rev-{{ proj.key_prefix.toLowerCase() }}-* for /review) agent when no target agent is specified.
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  name="scionAlwaysAuto"
+                  data-testid="scion-always-auto-toggle"
+                  [attr.switch]="''"
+                  role="switch"
+                  aria-label="Toggle always use auto Scion agent"
+                  class="jynko-switch"
+                  [checked]="pset.scionAlwaysAuto"
+                  [disabled]="!projectService.isAdmin()"
+                  (change)="settingsService.updateActiveProjectSetting('scionAlwaysAuto', $any($event.target).checked)"
+                />
+              </label>
+
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
                 <div class="sm:col-span-2">
                   <label for="scion-repo-url" class="block text-xs font-medium text-slate-700 mb-1">

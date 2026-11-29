@@ -45,6 +45,7 @@ export interface ProjectSpecificSettings {
   createVersionOnEverySave: boolean;
   backgroundColor: ProjectBackgroundColorKey;
   scionEnabled: boolean;
+  scionAlwaysAuto: boolean;
   defaultGitRepoUrl: string;
   defaultBaseBranch: string;
   scionProjectSlug: string;
@@ -70,6 +71,7 @@ export const DEFAULT_PROJECT_SETTINGS = (projectId: string): ProjectSpecificSett
   createVersionOnEverySave: true,
   backgroundColor: 'DEFAULT',
   scionEnabled: false,
+  scionAlwaysAuto: false,
   defaultGitRepoUrl: '',
   defaultBaseBranch: 'dev',
   scionProjectSlug: 'global',
@@ -95,6 +97,7 @@ export function toModelSettings(s: ProjectSpecificSettings): ProjectSettingsMode
     create_version_on_every_save: s.createVersionOnEverySave,
     background_color: s.backgroundColor,
     scion_enabled: s.scionEnabled,
+    scion_always_auto: s.scionAlwaysAuto,
     default_git_repo_url: s.defaultGitRepoUrl,
     default_base_branch: s.defaultBaseBranch,
     scion_project_slug: s.scionProjectSlug,
@@ -129,6 +132,7 @@ export function fromModelSettings(projectId: string, m?: ProjectSettingsModel): 
     createVersionOnEverySave: m.create_version_on_every_save ?? d.createVersionOnEverySave,
     backgroundColor: getProjectBackgroundColor(m.background_color).key,
     scionEnabled: m.scion_enabled ?? d.scionEnabled,
+    scionAlwaysAuto: m.scion_always_auto ?? d.scionAlwaysAuto,
     defaultGitRepoUrl: m.default_git_repo_url ?? d.defaultGitRepoUrl,
     defaultBaseBranch: m.default_base_branch || d.defaultBaseBranch,
     scionProjectSlug: m.scion_project_slug || d.scionProjectSlug,

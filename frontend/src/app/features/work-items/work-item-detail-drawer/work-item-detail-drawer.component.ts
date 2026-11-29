@@ -25,6 +25,7 @@ import { WorkItemAttachmentsComponent } from '../work-item-attachments/work-item
 import { WorkItemScionBarComponent } from '../work-item-scion/work-item-scion-bar.component';
 import { ScionSlashMenuComponent } from '../work-item-scion/scion-slash-menu.component';
 import { YokoIconComponent } from '../../../shared/icons/yoko-icon.component';
+import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog.component';
 
 const STATUS_DOT_COLORS: Record<WorkItemStatus, string> = {
   BACKLOG: '#6B7280',
@@ -61,6 +62,7 @@ import {
     WorkItemScionBarComponent,
     ScionSlashMenuComponent,
     YokoIconComponent,
+    ConfirmDialogComponent,
   ],
   template: `
     @if (workItemService.selectedItem(); as item) {
@@ -134,6 +136,18 @@ import {
                 <app-yoko-icon name="external-link" [size]="16" class="text-[#4B5563]" />
                 <span>Full view</span>
               </button>
+              @if (projectService.canEdit()) {
+                <button
+                  type="button"
+                  (click)="openDeleteDialog()"
+                  aria-label="Delete work item"
+                  data-testid="delete-work-item-btn"
+                  title="Delete work item"
+                  class="text-rose-700 hover:text-rose-800 p-1 rounded-[4px] border border-rose-200 bg-white hover:bg-rose-50 shrink-0 inline-flex items-center justify-center min-h-[30px] w-[30px] transition-colors"
+                >
+                  <app-yoko-icon name="trash" [size]="16" />
+                </button>
+              }
               <button
                 type="button"
                 (click)="workItemService.closeItemDetail()"
@@ -144,6 +158,20 @@ import {
               </button>
             </div>
           </div>
+
+          <app-confirm-dialog
+            [isOpen]="isDeleteDialogOpen()"
+            title="Delete work item"
+            [message]="'Delete ' + item.key + ' “' + item.title + '”? Its sub-items, comments and attachments will be permanently removed. This cannot be undone.'"
+            confirmLabel="Delete work item"
+            confirmAriaLabel="Confirm delete work item"
+            cancelAriaLabel="Cancel delete work item"
+            testId="delete-work-item-dialog"
+            [busy]="isDeleting()"
+            [error]="deleteError()"
+            (confirmed)="confirmDelete(item)"
+            (cancelled)="closeDeleteDialog()"
+          ></app-confirm-dialog>
 
           <!-- Drawer Body -->
           <div class="flex-1 overflow-y-auto p-3.5 sm:p-5 space-y-5">
@@ -844,6 +872,9 @@ export class WorkItemDetailDrawerComponent {
   readonly statuses = ALL_STATUSES;
   readonly priorities = ALL_PRIORITIES;
   readonly previewDesc = signal<boolean>(false);
+  readonly isDeleteDialogOpen = signal<boolean>(false);
+  readonly isDeleting = signal<boolean>(false);
+  readonly deleteError = signal<string | null>(null);
   readonly openPopover = signal<'start_date' | 'due_date' | 'labels' | null>(null);
 
   readonly statusOptions: DropdownOption[] = ALL_STATUSES.map((s) => ({
@@ -997,6 +1028,35 @@ export class WorkItemDetailDrawerComponent {
     this.workItemService.updateItem(itemId, { [field]: value || '' });
   }
 
+  openDeleteDialog(): void {
+    if (!this.projectService.canEdit()) return;
+    this.openPopover.set(null);
+    this.deleteError.set(null);
+    this.isDeleteDialogOpen.set(true);
+  }
+
+  closeDeleteDialog(): void {
+    // Keep the dialog (and any error it will show) open while the request is in flight.
+    if (this.isDeleting()) return;
+    this.isDeleteDialogOpen.set(false);
+    this.deleteError.set(null);
+  }
+
+  async confirmDelete(item: WorkItem): Promise<void> {
+    if (this.isDeleting()) return;
+    this.isDeleting.set(true);
+    this.deleteError.set(null);
+    try {
+      // On success the service clears the selection, which closes the drawer.
+      await this.workItemService.deleteItem(item.id);
+      this.isDeleteDialogOpen.set(false);
+    } catch {
+      this.deleteError.set('Failed to delete work item. Please try again.');
+    } finally {
+      this.isDeleting.set(false);
+    }
+  }
+
   openFullPage(item: WorkItem): void {
     this.workItemService.closeItemDetail();
     this.router.navigate(['/projects', item.project_id, 'work-items', item.id]);
@@ -1023,7 +1083,10 @@ export class WorkItemDetailDrawerComponent {
   }
 
   targetAgentOptions(item: WorkItem): DropdownOption[] {
-    const opts: DropdownOption[] = [{ value: '', label: 'Auto (bound impl / review)' }];
+    const opts: DropdownOption[] = [
+      { value: '', label: 'Auto (bound impl / review)' },
+      { value: 'auto', label: 'First available (auto)' },
+    ];
     if (item.impl_agent_id) {
       opts.push({ value: item.impl_agent_id, label: `Impl: ${item.impl_agent_name || item.impl_agent_id}` });
     }
