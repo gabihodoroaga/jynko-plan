@@ -102,3 +102,34 @@ func TestParseSlashCommand(t *testing.T) {
 		})
 	}
 }
+
+func TestParseSlashCommand_AutocorrectedDashesAndAutoAgent(t *testing.T) {
+	tests := []struct {
+		name     string
+		body     string
+		agent    string
+		auto     bool
+		instr    string
+		newAgent bool
+	}{
+		{name: "em dash + hyphen (PLAN-21 repro)", body: "/implement —-agent auto", auto: true},
+		{name: "single em dash", body: "/implement —agent auto do it", auto: true, instr: "do it"},
+		{name: "en dash with = value", body: "/implement –agent=impl-plan-7 go", agent: "impl-plan-7", instr: "go"},
+		{name: "ascii auto uppercase", body: "/review --agent AUTO", auto: true},
+		{name: "em dash new flag", body: "/implement —new", newAgent: true},
+		{name: "em dash in instructions untouched", body: "/implement fix this — quickly", instr: "fix this — quickly"},
+		{name: "unknown dashed word untouched", body: "/implement —verbose", instr: "—verbose"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := ParseSlashCommand(tc.body)
+			if !got.IsCommand {
+				t.Fatalf("expected command, got %+v", got)
+			}
+			if got.TargetAgent != tc.agent || got.AutoAgent != tc.auto || got.Instructions != tc.instr || got.NewAgent != tc.newAgent {
+				t.Fatalf("got agent=%q auto=%v new=%v instr=%q, want agent=%q auto=%v new=%v instr=%q",
+					got.TargetAgent, got.AutoAgent, got.NewAgent, got.Instructions, tc.agent, tc.auto, tc.newAgent, tc.instr)
+			}
+		})
+	}
+}
