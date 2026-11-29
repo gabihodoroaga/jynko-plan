@@ -825,6 +825,7 @@ import {
                       (drop)="onDropUpload($event, item.id, 'comment')"
                       (dragover)="$event.preventDefault()"
                       aria-label="Work item comment"
+                      [readonly]="workItemService.isPostingComment(item.id)"
                       placeholder="Add a detailed Markdown comment or /implement, /review... (⌘+Enter to submit)"
                       class="auto-grow-comment w-full min-h-[90px] max-h-[30vh] p-2.5 text-xs font-mono leading-relaxed text-slate-800 bg-slate-50 border border-slate-200 rounded-md focus:bg-white focus:outline-none focus:border-slate-300 resize-y"
                     ></textarea>
@@ -861,11 +862,22 @@ import {
                   <button
                     type="button"
                     (click)="postComment(item.id)"
-                    [disabled]="!newCommentBody.trim()"
+                    [disabled]="!newCommentBody.trim() || workItemService.isPostingComment(item.id)"
+                    [attr.aria-busy]="workItemService.isPostingComment(item.id)"
                     aria-label="Post comment"
-                    class="px-3 py-1.5 rounded-md bg-sky-600 hover:bg-sky-700 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white text-xs font-medium transition-colors"
+                    data-testid="post-comment-btn"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-sky-600 hover:bg-sky-700 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white text-xs font-medium transition-colors"
+                    [class.posting-btn]="workItemService.isPostingComment(item.id)"
                   >
-                    Post Comment
+                    @if (workItemService.isPostingComment(item.id)) {
+                      <!-- PLAN-22: in-progress state until the server replies -->
+                      <span class="jy-btn-spinner" data-testid="post-comment-spinner" aria-hidden="true"></span>
+                      <span>Posting</span>
+                      <span class="jy-loading-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                      <span class="sr-only" role="status">Posting comment</span>
+                    } @else {
+                      Post Comment
+                    }
                   </button>
                 </div>
               </div>
