@@ -459,7 +459,9 @@ func (o *ScionOrchestrator) findReusableAgent(ctx context.Context, p dispatchPar
 			continue
 		}
 		ah := strings.ToLower(strings.TrimSpace(nonEmptyOrDefault(a.Harness, a.HarnessConfig)))
-		if harness != "" && ah != "" && ah != harness {
+		// An agent whose harness is unknown cannot be proven compatible, so it is skipped when a
+		// specific harness is requested.
+		if harness != "" && ah != harness {
 			continue
 		}
 		cp := a
@@ -468,16 +470,25 @@ func (o *ScionOrchestrator) findReusableAgent(ctx context.Context, p dispatchPar
 	return nil
 }
 
-// isIdleAgent reports whether an agent is not currently busy with another task.
+// isIdleAgent reports whether an agent is not currently busy with another task. An agent that has not
+// reported any activity yet is only treated as idle when it is parked (stopped/suspended/halted); a
+// freshly created or running agent without activity may still be starting up on another item's task,
+// so it is not picked by --agent auto.
 func isIdleAgent(a scion.Agent) bool {
+	phase := strings.ToLower(strings.TrimSpace(a.Phase))
 	switch strings.ToLower(strings.TrimSpace(a.Activity)) {
-	case "idle", "completed", "waiting_for_input", "":
-	default:
+	case "idle", "completed", "waiting_for_input":
+		switch phase {
+		case "running", "suspended", "stopped", "halted":
+			return true
+		}
 		return false
-	}
-	switch strings.ToLower(strings.TrimSpace(a.Phase)) {
-	case "running", "suspended", "stopped", "halted", "created", "":
-		return true
+	case "":
+		switch phase {
+		case "suspended", "stopped", "halted":
+			return true
+		}
+		return false
 	}
 	return false
 }
