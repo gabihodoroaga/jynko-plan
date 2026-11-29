@@ -80,7 +80,10 @@ import {
               <span>Work items</span>
             </a>
             <span class="text-[#6B7280] mx-0.5">/</span>
-            <span class="font-mono tabular-nums text-xs font-semibold text-[#4B5563] px-2 py-0.5 rounded-[3px] bg-white border border-[#D1D5DB] mr-1">
+            <span
+              data-testid="work-item-key"
+              class="font-mono tabular-nums text-xs font-semibold text-[#4B5563] mr-1 select-all"
+            >
               {{ item.key }}
             </span>
 
@@ -105,33 +108,10 @@ import {
               ariaLabel="Work item priority"
               size="sm"
             ></app-dropdown>
-
-            <!-- Assignee -->
-            <app-dropdown
-              [options]="assigneeOptions()"
-              [value]="item.assignee_id || ''"
-              emptyLabel="Assignee"
-              (valueChange)="workItemService.updateItem(item.id, { assignee_id: $event })"
-              [disabled]="!projectService.canEdit()"
-              ariaLabel="Work item assignee"
-              size="sm"
-              maxWidth="max-w-[140px]"
-            ></app-dropdown>
-
-            <!-- Cycle -->
-            <app-dropdown
-              [options]="cycleOptions()"
-              [value]="item.cycle_id || ''"
-              emptyLabel="Cycle"
-              (valueChange)="workItemService.updateItem(item.id, { cycle_id: $event })"
-              [disabled]="!projectService.canEdit()"
-              ariaLabel="Work item cycle"
-              size="sm"
-              maxWidth="max-w-[180px]"
-            ></app-dropdown>
           </div>
 
-          <div class="flex items-center gap-2 shrink-0 ml-auto">
+          <!-- Icon-only actions: Delete first, then Refresh (PLAN-20) -->
+          <div class="flex items-center gap-1.5 shrink-0 ml-auto" data-testid="work-item-page-actions">
             @if (projectService.canEdit()) {
               <button
                 type="button"
@@ -139,12 +119,23 @@ import {
                 aria-label="Delete work item"
                 data-testid="delete-work-item-btn"
                 title="Delete work item"
-                class="inline-flex items-center gap-1.5 min-h-[30px] px-2.5 py-1 rounded-[4px] border border-rose-200 bg-white hover:bg-rose-50 text-xs font-medium text-rose-700 whitespace-nowrap transition-colors"
+                class="text-rose-700 hover:text-rose-800 rounded-[4px] border border-rose-200 bg-white hover:bg-rose-50 shrink-0 inline-flex items-center justify-center min-h-[30px] w-[30px] transition-colors"
               >
                 <app-yoko-icon name="trash" [size]="16" />
-                <span>Delete</span>
               </button>
             }
+            <button
+              type="button"
+              (click)="refreshItem(item)"
+              aria-label="Refresh work item"
+              data-testid="refresh-work-item-btn"
+              title="Refresh work item"
+              [disabled]="isRefreshing()"
+              [attr.aria-busy]="isRefreshing()"
+              class="text-[#4B5563] hover:text-[#111827] rounded-[4px] border border-[#D1D5DB] bg-white hover:bg-[#F3F4F6] shrink-0 inline-flex items-center justify-center min-h-[30px] w-[30px] transition-colors disabled:opacity-60"
+            >
+              <app-yoko-icon name="refresh" [size]="16" [class.animate-spin]="isRefreshing()" />
+            </button>
           </div>
         </div>
 
@@ -165,7 +156,7 @@ import {
         <!-- Full-Width Single-Column Vertical Stack Body -->
         <div class="flex-1 overflow-y-auto w-full p-3.5 sm:p-6 space-y-5">
           <!-- 1. Title -->
-          <div>
+          <div class="group relative" data-testid="work-item-title-field">
             <input
               type="text"
               [ngModel]="item.title"
@@ -173,9 +164,47 @@ import {
               (ngModelChange)="workItemService.updateItem(item.id, { title: $event })"
               (keydown.enter)="$any($event.target).blur()"
               [disabled]="!projectService.canEdit()"
+              [title]="projectService.canEdit() ? 'Click to edit title' : ''"
+              placeholder="Work item title"
               aria-label="Work item title"
-              class="w-full text-xl font-semibold text-slate-900 bg-transparent border-b border-transparent focus:border-slate-300 focus:outline-none pb-1"
+              class="w-full text-xl font-semibold text-[#111827] bg-transparent rounded-[4px] border border-transparent pl-2 pr-8 py-1 -ml-2 transition-colors focus:outline-none enabled:cursor-text enabled:hover:border-[#D1D5DB] enabled:hover:bg-[#F9FAFB] enabled:focus:border-[#3B5BDB] enabled:focus:bg-white"
             />
+            @if (projectService.canEdit()) {
+              <app-yoko-icon
+                name="edit"
+                [size]="14"
+                data-testid="work-item-title-edit-hint"
+                aria-hidden="true"
+                class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[#9CA3AF] opacity-0 group-hover:opacity-100 group-focus-within:opacity-0 transition-opacity"
+              />
+            }
+          </div>
+
+          <!-- 1b. Assignee & Cycle, directly below the title (PLAN-20) -->
+          <div class="flex flex-wrap items-center gap-1.5 !mt-2" data-testid="work-item-assignment-properties">
+            <!-- Assignee -->
+            <app-dropdown
+              [options]="assigneeOptions()"
+              [value]="item.assignee_id || ''"
+              emptyLabel="Assignee"
+              (valueChange)="workItemService.updateItem(item.id, { assignee_id: $event })"
+              [disabled]="!projectService.canEdit()"
+              ariaLabel="Work item assignee"
+              size="sm"
+              maxWidth="max-w-[200px]"
+            ></app-dropdown>
+
+            <!-- Cycle -->
+            <app-dropdown
+              [options]="cycleOptions()"
+              [value]="item.cycle_id || ''"
+              emptyLabel="Cycle"
+              (valueChange)="workItemService.updateItem(item.id, { cycle_id: $event })"
+              [disabled]="!projectService.canEdit()"
+              ariaLabel="Work item cycle"
+              size="sm"
+              maxWidth="max-w-[220px]"
+            ></app-dropdown>
           </div>
 
           <!-- 2. Below-Title Compact Properties Strip (Module, Epic, Start Date, Due Date, Estimate) + Separate Labels Line -->
@@ -212,14 +241,16 @@ import {
                   (click)="togglePopover('start_date', $event)"
                   aria-label="Work item start date"
                   [attr.aria-expanded]="openPopover() === 'start_date'"
-                  class="flex items-center justify-between gap-1.5 px-2 py-1 text-[11px] bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 rounded-md transition-colors focus:outline-none disabled:opacity-50"
+                  class="flex items-center justify-between gap-2 min-h-[30px] px-2 py-1 text-[12px] bg-white border border-[#D1D5DB] hover:bg-[#F9FAFB] hover:border-[#9CA3AF] rounded-[4px] text-[#111827] transition-colors focus:outline-none focus:border-[#3B5BDB] disabled:opacity-50 disabled:pointer-events-none select-none"
                 >
-                  <span [ngClass]="item.start_date ? 'font-medium text-slate-700' : 'text-slate-400'">
+                  <span class="truncate" [ngClass]="item.start_date ? 'font-medium text-[#111827]' : 'text-[#6B7280] font-normal'">
                     {{ item.start_date ? (item.start_date | date: 'MMM d, y') : 'Start date' }}
                   </span>
-                  <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="m6 9 6 6 6-6" />
-                  </svg>
+                  <app-yoko-icon
+                    name="chevron-down"
+                    [size]="14"
+                    [svgClass]="openPopover() === 'start_date' ? 'rotate-180 text-[#111827] transition-transform duration-150' : 'text-[#4B5563] transition-transform duration-150'"
+                  ></app-yoko-icon>
                 </button>
 
                 @if (openPopover() === 'start_date') {
@@ -284,14 +315,16 @@ import {
                   (click)="togglePopover('due_date', $event)"
                   aria-label="Work item due date"
                   [attr.aria-expanded]="openPopover() === 'due_date'"
-                  class="flex items-center justify-between gap-1.5 px-2 py-1 text-[11px] bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 rounded-md transition-colors focus:outline-none disabled:opacity-50"
+                  class="flex items-center justify-between gap-2 min-h-[30px] px-2 py-1 text-[12px] bg-white border border-[#D1D5DB] hover:bg-[#F9FAFB] hover:border-[#9CA3AF] rounded-[4px] text-[#111827] transition-colors focus:outline-none focus:border-[#3B5BDB] disabled:opacity-50 disabled:pointer-events-none select-none"
                 >
-                  <span [ngClass]="item.due_date ? 'font-medium text-slate-700' : 'text-slate-400'">
+                  <span class="truncate" [ngClass]="item.due_date ? 'font-medium text-[#111827]' : 'text-[#6B7280] font-normal'">
                     {{ item.due_date ? (item.due_date | date: 'MMM d, y') : 'Due date' }}
                   </span>
-                  <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="m6 9 6 6 6-6" />
-                  </svg>
+                  <app-yoko-icon
+                    name="chevron-down"
+                    [size]="14"
+                    [svgClass]="openPopover() === 'due_date' ? 'rotate-180 text-[#111827] transition-transform duration-150' : 'text-[#4B5563] transition-transform duration-150'"
+                  ></app-yoko-icon>
                 </button>
 
                 @if (openPopover() === 'due_date') {
@@ -869,6 +902,7 @@ export class WorkItemDetailPageComponent implements OnInit {
   readonly previewDesc = signal<boolean>(false);
   readonly isDeleteDialogOpen = signal<boolean>(false);
   readonly isDeleting = signal<boolean>(false);
+  readonly isRefreshing = signal<boolean>(false);
   readonly deleteError = signal<string | null>(null);
   readonly openPopover = signal<'start_date' | 'due_date' | 'labels' | null>(null);
 
@@ -1083,6 +1117,17 @@ export class WorkItemDetailPageComponent implements OnInit {
 
   onDateChange(itemId: string, field: 'start_date' | 'due_date', value: string): void {
     this.workItemService.updateItem(itemId, { [field]: value || '' });
+  }
+
+  /** PLAN-20: re-fetch the item, its sub-items, comments and agent status from the server. */
+  async refreshItem(item: WorkItem): Promise<void> {
+    if (this.isRefreshing()) return;
+    this.isRefreshing.set(true);
+    try {
+      await this.workItemService.refreshItemDetail(item.id, item.project_id);
+    } finally {
+      this.isRefreshing.set(false);
+    }
   }
 
   openDeleteDialog(): void {

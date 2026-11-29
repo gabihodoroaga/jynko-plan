@@ -249,6 +249,36 @@ export class WorkItemService {
     });
   }
 
+  /**
+   * PLAN-20: manual refresh of the open work item detail. Re-fetches the item itself,
+   * its sub-items and comments, and its agent status. Resolves once the item, sub-items
+   * and comments requests have settled (successfully or not).
+   */
+  refreshItemDetail(itemId: string, projectId?: string): Promise<void> {
+    const pid = projectId || this.resolveProjectIdForItem(itemId);
+    if (!pid || !itemId) return Promise.resolve();
+    const settle = <T>(path: string, apply: (value: T) => void) =>
+      new Promise<void>((resolve) => {
+        this.api.get<T>(path).subscribe({
+          next: (value) => {
+            apply(value);
+            resolve();
+          },
+          error: () => resolve(),
+        });
+      });
+    this.loadItemAgents(itemId);
+    return Promise.all([
+      this.fetchItem(pid, itemId),
+      settle<SubWorkItem[]>(`/projects/${pid}/items/${itemId}/sub-items`, (subs) =>
+        this.subItemsByItem.update((m) => ({ ...m, [itemId]: subs ?? [] }))
+      ),
+      settle<Comment[]>(`/projects/${pid}/items/${itemId}/comments`, (cmts) =>
+        this.commentsByItem.update((m) => ({ ...m, [itemId]: cmts ?? [] }))
+      ),
+    ]).then(() => undefined);
+  }
+
   closeItemDetail(): void {
     this.selectedItemId.set(null);
   }
