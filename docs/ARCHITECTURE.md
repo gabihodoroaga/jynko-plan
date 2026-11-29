@@ -528,7 +528,7 @@ Jynko's application shell is organized around **two primary top-level sections (
    * **Settings** (below a subtle divider): Navigates to project administration and RBAC member settings.
 3. **Contextual Secondary Panel (`w-64` / `256px`, `bg-white border-r border-t border-slate-200 rounded-tl-xl`)**:
    * **When `Work` is active (`Work` Panel)**:
-     * Header (`Work` + filter reset & collapse icons) and `+ New work item` button.
+     * Header (`Work` + collapse icon only). Work items are created via the `+ Add work item` button in the Work Items toolbar.
      * Personal & global work links: `Home`, `My Work`, `Stickies`.
      * Collapsible `Projects` tree (with `+` button at root to create a new project; `👇 hodo` -> `Overview`, `Work items`, `Cycles`, `Epics`, `Modules`, `Pages`).
      * **Right Main Area**: Renders the active Work view (**List**, **Board**, **Calendar**, **Timeline**, **Spreadsheet**, **Cycles**, **Epics**, **Modules**, **Stickies**, etc.).
