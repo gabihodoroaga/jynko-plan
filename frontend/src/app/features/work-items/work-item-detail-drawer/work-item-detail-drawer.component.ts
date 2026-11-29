@@ -26,6 +26,7 @@ import { WorkItemScionBarComponent } from '../work-item-scion/work-item-scion-ba
 import { ScionSlashMenuComponent } from '../work-item-scion/scion-slash-menu.component';
 import { YokoIconComponent } from '../../../shared/icons/yoko-icon.component';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog.component';
+import { isBackdropMouseDown } from '../../../shared/utils/backdrop';
 
 const STATUS_DOT_COLORS: Record<WorkItemStatus, string> = {
   BACKLOG: '#6B7280',
@@ -66,7 +67,11 @@ import {
   ],
   template: `
     @if (workItemService.selectedItem(); as item) {
-      <div class="fixed inset-0 z-40 flex justify-end bg-[#111827]/20" (click)="workItemService.closeItemDetail()">
+      <div
+        class="fixed inset-0 z-40 flex justify-end bg-[#111827]/20"
+        data-testid="work-item-drawer-backdrop"
+        (mousedown)="onBackdropMouseDown($event)"
+      >
         <aside
           class="w-full max-w-2xl bg-white h-full border-l border-[#D1D5DB] flex flex-col overflow-hidden"
           (click)="onAsideClick($event)"
@@ -991,6 +996,16 @@ export class WorkItemDetailDrawerComponent {
     event.stopPropagation();
     if (!this.projectService.canEdit()) return;
     this.openPopover.update((curr) => (curr === which ? null : which));
+  }
+
+  /**
+   * PLAN-19: close only on a mousedown that starts on the backdrop. A press inside the
+   * drawer that is released outside it (e.g. selecting text) must keep the drawer open.
+   */
+  onBackdropMouseDown(event: MouseEvent): void {
+    if (isBackdropMouseDown(event)) {
+      this.workItemService.closeItemDetail();
+    }
   }
 
   onAsideClick(event: MouseEvent): void {
