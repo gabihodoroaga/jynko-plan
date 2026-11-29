@@ -43,6 +43,22 @@ export class WorkItemService {
   readonly items = signal<WorkItem[]>([]);
   readonly subItemsByItem = signal<Record<string, SubWorkItem[]>>({});
   readonly commentsByItem = signal<Record<string, Comment[]>>({});
+  /** Item IDs with a "Post comment" request in flight (PLAN-22); used to show the button's progress state. */
+  readonly postingCommentItemIds = signal<ReadonlySet<string>>(new Set());
+
+  /** True while a new comment on the item is being posted and the server has not replied yet. */
+  isPostingComment(itemId: string): boolean {
+    return this.postingCommentItemIds().has(itemId);
+  }
+
+  private setPostingComment(itemId: string, posting: boolean): void {
+    this.postingCommentItemIds.update((cur) => {
+      const next = new Set(cur);
+      if (posting) next.add(itemId);
+      else next.delete(itemId);
+      return next;
+    });
+  }
   readonly itemAgentsByItem = signal<Record<string, ItemAgentsStatus>>({});
   private readonly updateSeqByItem = new Map<string, number>();
   private readonly loadedProjects = new Set<string>();
@@ -540,6 +556,9 @@ export class WorkItemService {
   ): void {
     const projectId = this.resolveProjectIdForItem(itemId);
     if (!projectId) return;
+    // PLAN-22: ignore repeated submits (double click, ⌘+Enter) until the server replies.
+    if (this.isPostingComment(itemId)) return;
+    this.setPostingComment(itemId, true);
     const payload: Record<string, string> = { body };
     if (options?.targetAgentId?.trim()) {
       payload['target_agent_id'] = options.targetAgentId.trim();
@@ -548,6 +567,7 @@ export class WorkItemService {
       .post<CreateCommentResponse>(`/projects/${projectId}/items/${itemId}/comments`, payload)
       .subscribe({
         next: (res) => {
+          this.setPostingComment(itemId, false);
           const { dispatch_comment, dispatch, ...userComment } = res;
           const added: Comment[] = [userComment];
           if (dispatch_comment) {
@@ -564,6 +584,7 @@ export class WorkItemService {
           options?.onSuccess?.(res);
         },
         error: (err) => {
+          this.setPostingComment(itemId, false);
           const msg = err?.error?.error || err?.message || 'Failed to post comment';
           options?.onError?.(msg);
         },

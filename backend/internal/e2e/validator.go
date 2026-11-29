@@ -1786,8 +1786,37 @@ func CheckWorkItemDetailWithCtx(browser *rod.Browser, baseURL, outDir string, ct
 
 			// Post the comment and verify it renders in discussion list
 			if hasPostBtn, postBtn, _ := detailPage.Has(`button[aria-label="Post comment"]`); hasPostBtn && postBtn != nil {
-				postBtn.MustClick()
-				time.Sleep(350 * time.Millisecond)
+				// PLAN-22: clicking Post comment shows an in-progress state (disabled + aria-busy + spinner)
+				// until the server replies, and a quick second click does not post the comment twice.
+				commentsSuffix := "/items/" + ctx.ItemID + "/comments"
+				commentReqsBefore := countAPIRequests(detailPage, commentsSuffix)
+				postBtn.MustEval(`() => {
+					const btn = this;
+					window.__plan22Busy = false;
+					const check = () => {
+						if (btn.disabled && btn.getAttribute('aria-busy') === 'true' && btn.querySelector('[data-testid="post-comment-spinner"]') && /Posting/.test(btn.textContent)) {
+							window.__plan22Busy = true;
+						}
+					};
+					new MutationObserver(check).observe(btn, { attributes: true, childList: true, subtree: true, characterData: true });
+					btn.click();
+					btn.click();
+					check();
+				}`)
+				waitForAPIRequests(detailPage, commentsSuffix, commentReqsBefore+1, 4*time.Second)
+				time.Sleep(600 * time.Millisecond)
+				sawBusy := detailPage.MustEval(`() => window.__plan22Busy === true`).Bool()
+				commentPosts := countAPIRequests(detailPage, commentsSuffix) - commentReqsBefore
+				idleAgain := detailPage.MustEval(`() => {
+					const b = document.querySelector('button[aria-label="Post comment"]');
+					return !!b && b.getAttribute('aria-busy') !== 'true' && !b.querySelector('[data-testid="post-comment-spinner"]');
+				}`).Bool()
+				if sawBusy && commentPosts == 1 && idleAgain {
+					res.Assertions = append(res.Assertions, "Post comment button shows an in-progress state (disabled, aria-busy, spinner and 'Posting' dots) until the server replies, and a double click posts only once")
+				} else {
+					res.Passed = false
+					res.Errors = append(res.Errors, fmt.Sprintf("PLAN-22 Post comment in-progress check failed: sawBusy=%v, commentPosts=%d (want 1), idleAgain=%v", sawBusy, commentPosts, idleAgain))
+				}
 				if hasEditComment, _, _ := detailPage.Has(`button[aria-label="Edit comment"]`); hasEditComment {
 					res.Assertions = append(res.Assertions, "Posted Markdown comment renders formatted HTML and exposes inline 'Edit' action")
 				}
@@ -1876,8 +1905,9 @@ func assertDrawerBackdropMouseDown(browser *rod.Browser, listURL, itemKey string
 }
 
 // assertWorkItemHeaderLayout verifies PLAN-20 on the work item drawer / full page (scope = the drawer
-// aside or the full page main): the item key is plain text (not a bordered chip), Assignee and Cycle
-// sit directly below the editable title (which advertises that it is editable), the header actions are
+// aside or the full page main): the item key is plain text (not a bordered chip), the title advertises
+// that it is editable, Assignee and Cycle lead the Module/Epic/Estimate row and Start/Due date lead the
+// Labels line (PLAN-23), the header actions are
 // icon-only with Delete first and a Refresh button that re-fetches the item, the Close button (drawer
 // only) is bordered like a button, and the Start/Due date pills share the dropdown trigger styling.
 func assertWorkItemHeaderLayout(page *rod.Page, scope *rod.Element, label, actionsTestID, itemPathSuffix string, isDrawer bool, res *ValidationCheckResult) {
@@ -1890,15 +1920,29 @@ func assertWorkItemHeaderLayout(page *rod.Page, scope *rod.Element, label, actio
 			out.keyPlain = parseFloat(ks.borderTopWidth) === 0 && (ks.backgroundColor === 'rgba(0, 0, 0, 0)' || ks.backgroundColor === 'transparent');
 		}
 		const title = q('input[aria-label="Work item title"]');
-		const assignee = q('[data-testid="work-item-assignment-properties"] button[aria-label="Work item assignee"]');
-		const cycle = q('[data-testid="work-item-assignment-properties"] button[aria-label="Work item cycle"]');
-		const props = q('[data-testid="work-item-top-properties"]');
-		if (title && assignee && cycle && props) {
-			const t = title.getBoundingClientRect();
-			const a = assignee.getBoundingClientRect();
-			const c = cycle.getBoundingClientRect();
-			const p = props.getBoundingClientRect();
-			out.assignmentBelowTitle = a.top >= t.bottom - 1 && c.top >= t.bottom - 1 && a.bottom <= p.top + 1;
+		// PLAN-23: Assignee and Cycle lead the single properties row (with Module, Epic, Estimate), and the
+		// Start/Due date pills lead the Labels line, before the 'Labels:' caption.
+		const row = q('[data-testid="work-item-properties-row"]');
+		const labelsLine = q('[data-testid="work-item-labels"]');
+		if (title && row && labelsLine) {
+			const rowBtns = Array.from(row.querySelectorAll('button[aria-label^="Work item "]')).map((b) => b.getAttribute('aria-label'));
+			const assignee = row.querySelector('button[aria-label="Work item assignee"]');
+			const module = row.querySelector('button[aria-label="Work item module"]');
+			const estimate = row.querySelector('button[aria-label="Work item estimate"]');
+			out.assignmentInPropertiesRow = rowBtns[0] === 'Work item assignee' && rowBtns[1] === 'Work item cycle' &&
+				!!assignee && !!module && !!estimate &&
+				assignee.getBoundingClientRect().top >= title.getBoundingClientRect().bottom - 1 &&
+				Math.abs(assignee.getBoundingClientRect().top - module.getBoundingClientRect().top) <= 2 &&
+				!q('[data-testid="work-item-assignment-properties"]');
+			const start = labelsLine.querySelector('button[aria-label="Work item start date"]');
+			const due = labelsLine.querySelector('button[aria-label="Work item due date"]');
+			const caption = Array.from(labelsLine.querySelectorAll('span')).find((el) => el.textContent.trim() === 'Labels:');
+			out.datesOnLabelsLine = !!start && !!due && !!caption &&
+				!row.querySelector('button[aria-label="Work item start date"]') &&
+				(start.compareDocumentPosition(due) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 &&
+				(due.compareDocumentPosition(caption) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 &&
+				start.getBoundingClientRect().left < caption.getBoundingClientRect().left &&
+				Math.abs((start.getBoundingClientRect().top + start.getBoundingClientRect().bottom) / 2 - (caption.getBoundingClientRect().top + caption.getBoundingClientRect().bottom) / 2) <= 4;
 		}
 		if (title) {
 			const field = title.closest('[data-testid="work-item-title-field"]');
@@ -1932,18 +1976,19 @@ func assertWorkItemHeaderLayout(page *rod.Page, scope *rod.Element, label, actio
 		return out;
 	}`, actionsTestID, isDrawer)
 	keyPlain := info.Get("keyPlain").Bool()
-	assignmentBelowTitle := info.Get("assignmentBelowTitle").Bool()
+	assignmentInRow := info.Get("assignmentInPropertiesRow").Bool()
+	datesOnLabelsLine := info.Get("datesOnLabelsLine").Bool()
 	titleEditable := info.Get("titleEditable").Bool()
 	actionsIconOnly := info.Get("actionsIconOnly").Bool()
 	deleteFirst := info.Get("deleteFirst").Bool()
 	hasRefresh := info.Get("hasRefresh").Bool()
 	closeIsButton := info.Get("closeIsButton").Bool()
 	datesMatch := info.Get("datesMatchDropdowns").Bool()
-	if keyPlain && assignmentBelowTitle && titleEditable && actionsIconOnly && deleteFirst && hasRefresh && closeIsButton && datesMatch {
-		res.Assertions = append(res.Assertions, fmt.Sprintf("Work item %s header (PLAN-20): plain item key, Assignee/Cycle below the editable title, icon-only actions with Delete first and Refresh, bordered Close button, and Start/Due date pills styled like the other dropdowns", label))
+	if keyPlain && assignmentInRow && datesOnLabelsLine && titleEditable && actionsIconOnly && deleteFirst && hasRefresh && closeIsButton && datesMatch {
+		res.Assertions = append(res.Assertions, fmt.Sprintf("Work item %s header (PLAN-20/23): plain item key, editable title, Assignee/Cycle leading the Module/Epic/Estimate row, Start/Due date leading the Labels line, icon-only actions with Delete first and Refresh, bordered Close button, and Start/Due date pills styled like the other dropdowns", label))
 	} else {
 		res.Passed = false
-		res.Errors = append(res.Errors, fmt.Sprintf("Work item %s PLAN-20 header layout failed: keyPlain=%v, assignmentBelowTitle=%v, titleEditable=%v, actionsIconOnly=%v, deleteFirst=%v, hasRefresh=%v, closeIsButton=%v, datesMatchDropdowns=%v", label, keyPlain, assignmentBelowTitle, titleEditable, actionsIconOnly, deleteFirst, hasRefresh, closeIsButton, datesMatch))
+		res.Errors = append(res.Errors, fmt.Sprintf("Work item %s PLAN-20/23 header layout failed: keyPlain=%v, assignmentInPropertiesRow=%v, datesOnLabelsLine=%v, titleEditable=%v, actionsIconOnly=%v, deleteFirst=%v, hasRefresh=%v, closeIsButton=%v, datesMatchDropdowns=%v", label, keyPlain, assignmentInRow, datesOnLabelsLine, titleEditable, actionsIconOnly, deleteFirst, hasRefresh, closeIsButton, datesMatch))
 	}
 
 	if hasRefresh {

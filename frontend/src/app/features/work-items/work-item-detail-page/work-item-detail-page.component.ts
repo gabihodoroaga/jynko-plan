@@ -180,37 +180,34 @@ import {
             }
           </div>
 
-          <!-- 1b. Assignee & Cycle, directly below the title (PLAN-20) -->
-          <div class="flex flex-wrap items-center gap-1.5 !mt-2" data-testid="work-item-assignment-properties">
-            <!-- Assignee -->
-            <app-dropdown
-              [options]="assigneeOptions()"
-              [value]="item.assignee_id || ''"
-              emptyLabel="Assignee"
-              (valueChange)="workItemService.updateItem(item.id, { assignee_id: $event })"
-              [disabled]="!projectService.canEdit()"
-              ariaLabel="Work item assignee"
-              size="sm"
-              maxWidth="max-w-[200px]"
-            ></app-dropdown>
-
-            <!-- Cycle -->
-            <app-dropdown
-              [options]="cycleOptions()"
-              [value]="item.cycle_id || ''"
-              emptyLabel="Cycle"
-              (valueChange)="workItemService.updateItem(item.id, { cycle_id: $event })"
-              [disabled]="!projectService.canEdit()"
-              ariaLabel="Work item cycle"
-              size="sm"
-              maxWidth="max-w-[220px]"
-            ></app-dropdown>
-          </div>
-
-          <!-- 2. Below-Title Compact Properties Strip (Module, Epic, Start Date, Due Date, Estimate) + Separate Labels Line -->
+          <!-- 2. Compact properties (PLAN-23): Assignee, Cycle, Module, Epic, Estimate on one row; Start/Due date + Labels on the next -->
           <div class="space-y-2.5 pb-3 border-b border-slate-200/80" data-testid="work-item-top-properties">
-            <!-- Line 1: Module, Epic, Start Date, Due Date, Estimate -->
-            <div class="flex flex-wrap items-center gap-1.5">
+            <!-- Line 1: Assignee, Cycle, Module, Epic, Estimate (PLAN-23) -->
+            <div class="flex flex-wrap items-center gap-1.5" data-testid="work-item-properties-row">
+              <!-- Assignee -->
+              <app-dropdown
+                [options]="assigneeOptions()"
+                [value]="item.assignee_id || ''"
+                emptyLabel="Assignee"
+                (valueChange)="workItemService.updateItem(item.id, { assignee_id: $event })"
+                [disabled]="!projectService.canEdit()"
+                ariaLabel="Work item assignee"
+                size="sm"
+                maxWidth="max-w-[200px]"
+              ></app-dropdown>
+
+              <!-- Cycle -->
+              <app-dropdown
+                [options]="cycleOptions()"
+                [value]="item.cycle_id || ''"
+                emptyLabel="Cycle"
+                (valueChange)="workItemService.updateItem(item.id, { cycle_id: $event })"
+                [disabled]="!projectService.canEdit()"
+                ariaLabel="Work item cycle"
+                size="sm"
+                maxWidth="max-w-[220px]"
+              ></app-dropdown>
+
               <!-- Module -->
               <app-dropdown
                 [options]="moduleOptions()"
@@ -233,6 +230,20 @@ import {
                 size="sm"
               ></app-dropdown>
 
+              <!-- Estimate -->
+              <app-dropdown
+                [options]="getEstimateOptions(item)"
+                [value]="item.estimate !== undefined && item.estimate !== null ? '' + item.estimate : ''"
+                emptyLabel="Estimate"
+                (valueChange)="onEstimateChange(item.id, $event)"
+                [disabled]="!projectService.canEdit()"
+                ariaLabel="Work item estimate"
+                size="sm"
+              ></app-dropdown>
+            </div>
+
+            <!-- Line 2: Start date, Due date, then 'Labels:' with all labels kept together (PLAN-23) -->
+            <div class="flex flex-wrap items-center gap-1.5" data-testid="work-item-labels">
               <!-- Start Date Pill + Dropdown -->
               <div class="relative inline-block">
                 <button
@@ -389,21 +400,7 @@ import {
                 }
               </div>
 
-              <!-- Estimate -->
-              <app-dropdown
-                [options]="getEstimateOptions(item)"
-                [value]="item.estimate !== undefined && item.estimate !== null ? '' + item.estimate : ''"
-                emptyLabel="Estimate"
-                (valueChange)="onEstimateChange(item.id, $event)"
-                [disabled]="!projectService.canEdit()"
-                ariaLabel="Work item estimate"
-                size="sm"
-              ></app-dropdown>
-            </div>
-
-            <!-- Line 2: Separate Labels Line with 'Labels' in front and all labels kept together -->
-            <div class="flex flex-wrap items-center gap-1.5" data-testid="work-item-labels">
-              <span class="text-[11px] font-medium text-slate-400 mr-0.5">Labels:</span>
+              <span class="text-[11px] font-medium text-slate-400 ml-1 mr-0.5">Labels:</span>
 
               @for (lbl of getAssignedLabels(item); track lbl.id) {
                 <span
@@ -828,6 +825,7 @@ import {
                       (drop)="onDropUpload($event, item.id, 'comment')"
                       (dragover)="$event.preventDefault()"
                       aria-label="Work item comment"
+                      [readonly]="workItemService.isPostingComment(item.id)"
                       placeholder="Add a detailed Markdown comment or /implement, /review... (⌘+Enter to submit)"
                       class="auto-grow-comment w-full min-h-[90px] max-h-[30vh] p-2.5 text-xs font-mono leading-relaxed text-slate-800 bg-slate-50 border border-slate-200 rounded-md focus:bg-white focus:outline-none focus:border-slate-300 resize-y"
                     ></textarea>
@@ -864,11 +862,22 @@ import {
                   <button
                     type="button"
                     (click)="postComment(item.id)"
-                    [disabled]="!newCommentBody.trim()"
+                    [disabled]="!newCommentBody.trim() || workItemService.isPostingComment(item.id)"
+                    [attr.aria-busy]="workItemService.isPostingComment(item.id)"
                     aria-label="Post comment"
-                    class="px-3 py-1.5 rounded-md bg-sky-600 hover:bg-sky-700 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white text-xs font-medium transition-colors"
+                    data-testid="post-comment-btn"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-sky-600 hover:bg-sky-700 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white text-xs font-medium transition-colors"
+                    [class.posting-btn]="workItemService.isPostingComment(item.id)"
                   >
-                    Post Comment
+                    @if (workItemService.isPostingComment(item.id)) {
+                      <!-- PLAN-22: in-progress state until the server replies -->
+                      <span class="jy-btn-spinner" data-testid="post-comment-spinner" aria-hidden="true"></span>
+                      <span>Posting</span>
+                      <span class="jy-loading-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                      <span class="sr-only" role="status">Posting comment</span>
+                    } @else {
+                      Post Comment
+                    }
                   </button>
                 </div>
               </div>
