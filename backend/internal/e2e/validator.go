@@ -1797,6 +1797,8 @@ func CheckWorkItemDetailWithCtx(browser *rod.Browser, baseURL, outDir string, ct
 	assertWorkItemDeleteCancel(detailPage, detailPage, "full page", &res)
 	// PLAN-17: confirming the dialog deletes a throwaway work item and returns to the list
 	assertWorkItemDeleteConfirm(browser, baseURL, ctx, &res)
+	// PLAN-17: confirming the dialog in the side drawer deletes a throwaway item and closes the drawer
+	assertWorkItemDeleteConfirmFromDrawer(browser, baseURL, ctx, &res)
 
 	res.DurationMs = time.Since(start).Milliseconds()
 	return res
@@ -1847,6 +1849,121 @@ func assertWorkItemDeleteCancel(page *rod.Page, scope interface {
 	}
 }
 
+// throwawayWorkItem is a work item created via the API only to be deleted by an E2E check.
+type throwawayWorkItem struct {
+	ID      string
+	Key     string
+	itemURL string
+	deleted bool
+}
+
+// createThrowawayWorkItem creates a work item via the API for delete checks (PLAN-17).
+// Callers must defer cleanup(), which removes the item if the UI did not delete it.
+func createThrowawayWorkItem(baseURL string, ctx *E2EContext, title string) (*throwawayWorkItem, error) {
+	itemURL := e2eBackendBaseURLFor(baseURL) + "/api/v1/projects/" + ctx.ProjectID + "/items"
+	body, _ := json.Marshal(map[string]string{"title": title})
+	resp, err := e2eDoJSONRequest(http.MethodPost, itemURL, body)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	var created struct {
+		ID  string `json:"id"`
+		Key string `json:"key"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&created); err != nil || created.ID == "" || resp.StatusCode != http.StatusCreated {
+		return nil, fmt.Errorf("status=%d, decodeErr=%v", resp.StatusCode, err)
+	}
+	return &throwawayWorkItem{ID: created.ID, Key: created.Key, itemURL: itemURL + "/" + created.ID}, nil
+}
+
+// goneFromAPI reports whether GET on the item now returns 404, and remembers it so cleanup is skipped.
+func (t *throwawayWorkItem) goneFromAPI() (bool, int) {
+	status := 0
+	if r, err := e2eDoRequest(http.MethodGet, t.itemURL); err == nil {
+		status = r.StatusCode
+		_ = r.Body.Close()
+	}
+	if status == http.StatusNotFound {
+		t.deleted = true
+	}
+	return t.deleted, status
+}
+
+func (t *throwawayWorkItem) cleanup() {
+	if t.deleted {
+		return
+	}
+	if r, err := e2eDoRequest(http.MethodDelete, t.itemURL); err == nil {
+		_ = r.Body.Close()
+	}
+}
+
+// assertWorkItemDeleteConfirmFromDrawer creates a throwaway work item via the API, opens it in
+// the side drawer from the Work items list, deletes it through the confirmation dialog, and
+// verifies the drawer closes, the card disappears and the API returns 404 (PLAN-17).
+func assertWorkItemDeleteConfirmFromDrawer(browser *rod.Browser, baseURL string, ctx *E2EContext, res *ValidationCheckResult) {
+	if ctx.ProjectID == "" {
+		return
+	}
+	item, err := createThrowawayWorkItem(baseURL, ctx, "E2E Delete Me Drawer Work Item")
+	if err != nil {
+		res.Passed = false
+		res.Errors = append(res.Errors, fmt.Sprintf("Failed to create throwaway work item for drawer delete check: %v", err))
+		return
+	}
+	defer item.cleanup()
+
+	page := newViewportPage(browser, baseURL+"/projects/"+ctx.ProjectID+"/work-items")
+	defer page.MustClose()
+
+	cardSel := fmt.Sprintf(`[data-item-key="%s"]`, item.Key)
+	hasCard, card, _ := page.Has(cardSel)
+	if !hasCard || card == nil {
+		res.Passed = false
+		res.Errors = append(res.Errors, fmt.Sprintf("Throwaway work item card %q not found on Work Items page", item.Key))
+		return
+	}
+	card.MustScrollIntoView()
+	card.MustClick()
+	time.Sleep(400 * time.Millisecond)
+
+	hasBtn, btn, _ := page.Has(`app-work-item-detail-drawer aside button[data-testid="delete-work-item-btn"]`)
+	if !hasBtn || btn == nil {
+		res.Passed = false
+		res.Errors = append(res.Errors, "Throwaway work item drawer is missing button[data-testid='delete-work-item-btn']")
+		return
+	}
+	btn.MustClick()
+	time.Sleep(250 * time.Millisecond)
+	hasConfirm, confirmBtn, _ := page.Has(`dialog[open] [data-testid="delete-work-item-dialog"] button[aria-label="Confirm delete work item"]`)
+	if !hasConfirm || confirmBtn == nil {
+		res.Passed = false
+		res.Errors = append(res.Errors, "Drawer delete confirmation dialog did not expose button[aria-label='Confirm delete work item']")
+		return
+	}
+	confirmBtn.MustClick()
+
+	drawerClosed, cardGone := false, false
+	deadline := time.Now().Add(6 * time.Second)
+	for time.Now().Before(deadline) {
+		hasDrawer, _, _ := page.Has(`app-work-item-detail-drawer aside`)
+		hasCardNow, _, _ := page.Has(cardSel)
+		drawerClosed, cardGone = !hasDrawer, !hasCardNow
+		if drawerClosed && cardGone {
+			break
+		}
+		time.Sleep(150 * time.Millisecond)
+	}
+	gone, status := item.goneFromAPI()
+	if drawerClosed && cardGone && gone {
+		res.Assertions = append(res.Assertions, "Confirming the delete dialog in the side drawer removes the work item (API returns 404), closes the drawer and removes its card")
+	} else {
+		res.Passed = false
+		res.Errors = append(res.Errors, fmt.Sprintf("Confirmed drawer work item delete failed: drawerClosed=%v, cardGone=%v, getStatusAfterDelete=%d", drawerClosed, cardGone, status))
+	}
+}
+
 // assertWorkItemDeleteConfirm creates a throwaway work item via the API, deletes it from
 // its full page through the confirmation dialog, and verifies the redirect plus a 404
 // from the API afterwards (PLAN-17).
@@ -1854,35 +1971,15 @@ func assertWorkItemDeleteConfirm(browser *rod.Browser, baseURL string, ctx *E2EC
 	if ctx.ProjectID == "" {
 		return
 	}
-	apiBase := e2eBackendBaseURLFor(baseURL)
-	itemURL := apiBase + "/api/v1/projects/" + ctx.ProjectID + "/items"
-	body, _ := json.Marshal(map[string]string{"title": "E2E Delete Me Work Item"})
-	resp, err := e2eDoJSONRequest(http.MethodPost, itemURL, body)
+	item, err := createThrowawayWorkItem(baseURL, ctx, "E2E Delete Me Work Item")
 	if err != nil {
 		res.Passed = false
 		res.Errors = append(res.Errors, fmt.Sprintf("Failed to create throwaway work item for delete check: %v", err))
 		return
 	}
-	var created struct {
-		ID string `json:"id"`
-	}
-	decodeErr := json.NewDecoder(resp.Body).Decode(&created)
-	_ = resp.Body.Close()
-	if decodeErr != nil || created.ID == "" || resp.StatusCode != http.StatusCreated {
-		res.Passed = false
-		res.Errors = append(res.Errors, fmt.Sprintf("Failed to create throwaway work item for delete check (status=%d)", resp.StatusCode))
-		return
-	}
-	deleted := false
-	defer func() {
-		if !deleted {
-			if r, err := e2eDoRequest(http.MethodDelete, itemURL+"/"+created.ID); err == nil {
-				_ = r.Body.Close()
-			}
-		}
-	}()
+	defer item.cleanup()
 
-	page := newViewportPage(browser, baseURL+"/projects/"+ctx.ProjectID+"/work-items/"+created.ID)
+	page := newViewportPage(browser, baseURL+"/projects/"+ctx.ProjectID+"/work-items/"+item.ID)
 	defer page.MustClose()
 
 	hasBtn, btn, _ := page.Has(`button[data-testid="delete-work-item-btn"]`)
@@ -1913,14 +2010,7 @@ func assertWorkItemDeleteConfirm(browser *rod.Browser, baseURL string, ctx *E2EC
 		time.Sleep(150 * time.Millisecond)
 	}
 
-	status := 0
-	if r, err := e2eDoRequest(http.MethodGet, itemURL+"/"+created.ID); err == nil {
-		status = r.StatusCode
-		_ = r.Body.Close()
-	}
-	if status == http.StatusNotFound {
-		deleted = true
-	}
+	deleted, status := item.goneFromAPI()
 	if redirected && deleted {
 		res.Assertions = append(res.Assertions, "Confirming the delete dialog removes the work item (API returns 404) and returns to the Work items list")
 	} else {

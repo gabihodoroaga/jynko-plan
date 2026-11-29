@@ -5,13 +5,14 @@ import { ModalComponent } from './modal.component';
  * Reusable destructive-action confirmation dialog built on top of <app-modal>.
  * Emits `confirmed` when the user clicks the confirm button and `cancelled`
  * when the dialog is dismissed (Cancel button, close icon, Escape, backdrop).
+ * While `busy` is true the dialog cannot be dismissed or confirmed again.
  */
 @Component({
   selector: 'app-confirm-dialog',
   standalone: true,
   imports: [ModalComponent],
   template: `
-    <app-modal [isOpen]="isOpen" [title]="title" maxWidth="max-w-md" (closed)="onClosed()">
+    <app-modal [isOpen]="isOpen" [title]="title" maxWidth="max-w-md" [dismissible]="!busy" (closed)="onClosed()">
       <div class="space-y-3" [attr.data-testid]="testId">
         <p class="text-xs text-[#4B5563]">{{ message }}</p>
         @if (error) {
@@ -31,7 +32,7 @@ import { ModalComponent } from './modal.component';
           </button>
           <button
             type="button"
-            (click)="confirmed.emit()"
+            (click)="onConfirm()"
             [disabled]="busy"
             [attr.aria-label]="confirmAriaLabel"
             class="px-3 py-1.5 rounded-[4px] bg-rose-600 hover:bg-rose-700 disabled:bg-rose-300 disabled:cursor-not-allowed text-white text-xs font-medium transition-colors"
@@ -58,7 +59,14 @@ export class ConfirmDialogComponent {
   @Output() confirmed = new EventEmitter<void>();
   @Output() cancelled = new EventEmitter<void>();
 
+  onConfirm(): void {
+    if (this.busy) return;
+    this.confirmed.emit();
+  }
+
+  /** Ignored while busy so an in-flight request's outcome (or error) is never hidden. */
   onClosed(): void {
+    if (this.busy) return;
     this.cancelled.emit();
   }
 }
