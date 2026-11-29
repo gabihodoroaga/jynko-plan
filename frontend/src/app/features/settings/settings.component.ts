@@ -10,14 +10,15 @@ import { PwaService } from '../../core/services/pwa.service';
 import { DropdownComponent, DropdownOption } from '../../shared/components/dropdown.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge.component';
 import { ModalComponent } from '../../shared/components/modal.component';
+import { YokoIconComponent } from '../../shared/icons/yoko-icon.component';
 import { ALL_STATUSES, Project, ProjectMember, ProjectRole, ScionDefaults } from '../../core/models/project.model';
 
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [CommonModule, FormsModule, DropdownComponent, StatusBadgeComponent, ModalComponent],
+  imports: [CommonModule, FormsModule, DropdownComponent, StatusBadgeComponent, ModalComponent, YokoIconComponent],
   template: `
-    <div class="w-full p-4 sm:p-6 space-y-6 bg-slate-50 min-h-full">
+    <div class="w-full p-4 sm:p-6 space-y-6 bg-white min-h-full">
       <!-- Top Settings Header -->
       <div class="border-b border-slate-200 pb-4 space-y-2.5">
         <h1 class="text-lg font-semibold text-slate-900">Settings</h1>
@@ -400,17 +401,17 @@ import { ALL_STATUSES, Project, ProjectMember, ProjectRole, ScionDefaults } from
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 text-xs">
-              <div class="p-3 rounded-md bg-slate-50 border border-slate-200/80">
-                <div class="text-[10px] font-mono uppercase text-slate-400">User ID</div>
-                <div class="font-mono font-medium text-slate-800 mt-0.5">{{ authService.currentUser().user_id }}</div>
+              <div class="p-3 rounded-[4px] bg-[#F9FAFB] border border-[#ECEEF2]">
+                <div class="text-[11px] font-medium text-[#6B7280]">User ID</div>
+                <div class="font-mono font-medium text-[#111827] mt-0.5">{{ authService.currentUser().user_id }}</div>
               </div>
-              <div class="p-3 rounded-md bg-slate-50 border border-slate-200/80">
-                <div class="text-[10px] font-mono uppercase text-slate-400">Authenticated Email</div>
-                <div class="font-mono font-medium text-slate-800 mt-0.5">{{ authService.currentUser().email }}</div>
+              <div class="p-3 rounded-[4px] bg-[#F9FAFB] border border-[#ECEEF2]">
+                <div class="text-[11px] font-medium text-[#6B7280]">Authenticated email</div>
+                <div class="font-mono font-medium text-[#111827] mt-0.5">{{ authService.currentUser().email }}</div>
               </div>
-              <div class="p-3 rounded-md bg-slate-50 border border-slate-200/80">
-                <div class="text-[10px] font-mono uppercase text-slate-400">Display Name</div>
-                <div class="font-medium text-slate-800 mt-0.5">{{ authService.currentUser().name }}</div>
+              <div class="p-3 rounded-[4px] bg-[#F9FAFB] border border-[#ECEEF2]">
+                <div class="text-[11px] font-medium text-[#6B7280]">Display name</div>
+                <div class="font-medium text-[#111827] mt-0.5">{{ authService.currentUser().name }}</div>
               </div>
             </div>
           </div>
@@ -452,9 +453,10 @@ import { ALL_STATUSES, Project, ProjectMember, ProjectRole, ScionDefaults } from
                   type="button"
                   (click)="openProjectWikiCollection(proj)"
                   aria-label="Open project Wiki collection from settings"
-                  class="px-2.5 py-1 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-medium text-sky-700"
+                  class="jynko-btn-outline jynko-btn-compact text-[#2B4EC7]"
                 >
-                  📖 Open "{{ proj.name }}" Wiki Collection →
+                  <app-yoko-icon name="book" [size]="16" />
+                  <span>Open "{{ proj.name }}" Wiki collection →</span>
                 </button>
               </div>
 
@@ -543,7 +545,7 @@ import { ALL_STATUSES, Project, ProjectMember, ProjectRole, ScionDefaults } from
                     ></span>
                     <span class="truncate">{{ color.label }}</span>
                     @if (isSelected) {
-                      <span class="ml-auto text-sky-600" aria-hidden="true">✓</span>
+                      <app-yoko-icon name="check" [size]="16" class="ml-auto text-[#2B4EC7]" />
                     }
                   </button>
                 }

@@ -11,17 +11,18 @@ import { Page } from '../../core/models/page.model';
 import { RefreshButtonComponent } from '../../shared/components/refresh-button.component';
 import { ProjectBreadcrumbComponent } from '../../shared/components/project-breadcrumb.component';
 import { DropdownComponent, DropdownOption } from '../../shared/components/dropdown.component';
+import { YokoIconComponent } from '../../shared/icons/yoko-icon.component';
 
 @Component({
   selector: 'app-projects',
   standalone: true,
-  imports: [CommonModule, FormsModule, DropdownComponent, ProjectBreadcrumbComponent, RefreshButtonComponent],
+  imports: [CommonModule, FormsModule, DropdownComponent, ProjectBreadcrumbComponent, RefreshButtonComponent, YokoIconComponent],
   template: `
-    <div class="flex flex-col w-full min-h-full">
-      <!-- Project Top Bar: project breadcrumb + primary action, tinted with the project background colour (PLAN-7) -->
+    <div class="flex flex-col w-full min-h-full bg-white">
+      <!-- Project Top Bar -->
       <div
         data-testid="project-top-bar"
-        class="project-bg px-3 sm:px-4 py-2 border-b border-slate-100 flex items-center justify-between gap-2"
+        class="project-bg px-3 sm:px-4 py-2 border-b border-[#ECEEF2] flex items-center justify-between gap-2"
       >
         <app-project-breadcrumb
           sectionLabel="Overview"
@@ -36,84 +37,82 @@ import { DropdownComponent, DropdownOption } from '../../shared/components/dropd
         </div>
       </div>
 
-      <!-- Page Content: default slate-50 canvas, same padding as the Work Items view canvas -->
-      <div data-testid="project-page-content" class="flex-1 p-2.5 sm:p-4 bg-slate-50 space-y-6">
+      <!-- Page Content: pure #FFFFFF Editorial Swiss canvas -->
+      <div data-testid="project-page-content" class="flex-1 p-3 sm:p-4 bg-white space-y-6">
         <!-- Active Project Card -->
         @if (projectService.activeProject(); as proj) {
-          <div class="bg-white border border-slate-200 rounded-md p-4 shadow-card space-y-3">
+          <div class="bg-white border border-[#D1D5DB] rounded-[4px] p-4 space-y-3">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2.5">
-                <span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono text-xs font-semibold text-slate-700">
+                <span class="px-2 py-0.5 rounded-[3px] bg-[#F3F4F6] border border-[#ECEEF2] font-mono tabular-nums text-xs font-semibold text-[#4B5563]">
                   {{ proj.key_prefix }}
                 </span>
-                <h3 class="text-sm font-semibold text-slate-900">{{ proj.name }}</h3>
+                <h3 class="text-sm font-semibold text-[#111827]">{{ proj.name }}</h3>
               </div>
               <div class="flex items-center gap-2 shrink-0">
-                <span class="px-2 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-700 text-[11px] font-medium">
-                  Your Role: {{ projectService.currentUserRole() }}
+                <span class="px-2 py-0.5 rounded-[3px] bg-[#EDF2FF] border border-[#D0DCFF] text-[#2B4EC7] text-[11px] font-medium">
+                  Your role: {{ projectService.currentUserRole() }}
                 </span>
                 @if (projectService.isAdmin()) {
                   <button
                     type="button"
                     (click)="projectService.openEditProjectModal(proj)"
                     aria-label="Edit project"
-                    class="px-2.5 py-0.5 rounded border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-medium text-slate-600 transition-colors"
+                    class="jynko-btn-outline jynko-btn-compact"
                   >
                     Edit
                   </button>
                 }
               </div>
             </div>
-            <p class="text-xs text-slate-600">{{ proj.description }}</p>
+            <p class="text-xs text-[#4B5563]">{{ proj.description }}</p>
             <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <div class="text-[11px] font-mono text-slate-400">
-                Firestore Path: projects/{{ proj.id }} · Next Item Key: {{ proj.key_prefix }}-{{ proj.item_seq + 1 }}
+              <div class="text-[11px] font-mono tabular-nums text-[#6B7280]">
+                Firestore path: projects/{{ proj.id }} · Next item key: {{ proj.key_prefix }}-{{ proj.item_seq + 1 }}
               </div>
               <button
                 type="button"
                 (click)="openProjectCollectionInWiki(proj)"
                 aria-label="Open project collection in Wiki"
-                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-medium text-sky-700 transition-colors"
+                class="jynko-btn-outline jynko-btn-compact text-[#2B4EC7]"
               >
-                <span>📖 Open "{{ proj.name }}" Collection in Wiki →</span>
+                <app-yoko-icon name="book" [size]="16" />
+                <span>Open "{{ proj.name }}" collection in Wiki →</span>
               </button>
             </div>
           </div>
 
           <!-- Project Pages (Linked Wiki Collection) -->
-          <div class="bg-white border border-slate-200 rounded-md shadow-card overflow-hidden">
-            <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+          <div class="bg-white border border-[#D1D5DB] rounded-[4px] overflow-hidden">
+            <div class="px-4 py-3 bg-[#F9FAFB] border-b border-[#ECEEF2] flex items-center justify-between">
               <div>
-                <h3 class="text-xs font-semibold text-slate-900">
-                  Project Pages — Wiki Collection "{{ proj.name }}"
+                <h3 class="text-xs font-semibold text-[#111827]">
+                  Project pages — Wiki collection "{{ proj.name }}"
                 </h3>
-                <p class="text-[11px] text-slate-500">
+                <p class="text-[11px] text-[#6B7280]">
                   Every project automatically creates a corresponding collection in the Wiki section.
                 </p>
               </div>
               <button
                 type="button"
                 (click)="openProjectCollectionInWiki(proj)"
-                class="text-xs font-medium text-sky-600 hover:underline"
+                class="text-xs font-medium text-[#2B4EC7] hover:underline"
               >
                 View in Wiki →
               </button>
             </div>
-            <div class="divide-y divide-slate-200">
+            <div class="divide-y divide-[#ECEEF2]">
               @for (pg of activeProjectPages(); track pg.id) {
                 <button
                   type="button"
                   (click)="openPageInProjectWiki(proj, pg)"
-                  class="w-full px-4 py-2.5 flex items-center justify-between text-left hover:bg-slate-50 transition-colors"
+                  class="w-full px-4 py-2.5 flex items-center justify-between text-left hover:bg-[#F9FAFB] transition-colors"
                 >
                   <div class="flex items-center gap-2 min-w-0">
-                    <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                      <path d="M6 3h9l5 5v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
-                      <path d="M8 11h8M8 15h5" />
-                    </svg>
-                    <span class="text-xs font-medium text-slate-900 truncate">{{ pg.title }}</span>
+                    <app-yoko-icon name="document" [size]="16" class="text-[#4B5563] shrink-0" />
+                    <span class="text-xs font-medium text-[#111827] truncate">{{ pg.title }}</span>
                   </div>
-                  <span class="text-[11px] font-mono text-slate-400 shrink-0">
+                  <span class="text-[11px] font-mono text-[#6B7280] shrink-0">
                     Collection: {{ proj.name }} →
                   </span>
                 </button>

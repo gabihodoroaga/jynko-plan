@@ -9,17 +9,18 @@ import { Cycle } from '../../core/models/project.model';
 import { ModalComponent } from '../../shared/components/modal.component';
 import { RefreshButtonComponent } from '../../shared/components/refresh-button.component';
 import { ProjectBreadcrumbComponent } from '../../shared/components/project-breadcrumb.component';
+import { YokoIconComponent } from '../../shared/icons/yoko-icon.component';
 
 @Component({
   selector: 'app-cycles',
   standalone: true,
-  imports: [CommonModule, FormsModule, ModalComponent, ProjectBreadcrumbComponent, RefreshButtonComponent],
+  imports: [CommonModule, FormsModule, ModalComponent, ProjectBreadcrumbComponent, RefreshButtonComponent, YokoIconComponent],
   template: `
-    <div class="flex flex-col w-full min-h-full">
-      <!-- Project Top Bar: project breadcrumb + primary action, tinted with the project background colour (PLAN-7) -->
+    <div class="flex flex-col w-full min-h-full bg-white">
+      <!-- Project Top Bar -->
       <div
         data-testid="project-top-bar"
-        class="project-bg px-3 sm:px-4 py-2 border-b border-slate-100 flex items-center justify-between gap-2"
+        class="project-bg px-3 sm:px-4 py-2 border-b border-[#ECEEF2] flex items-center justify-between gap-2"
       >
         <app-project-breadcrumb
           sectionLabel="Cycles"
@@ -37,19 +38,20 @@ import { ProjectBreadcrumbComponent } from '../../shared/components/project-brea
               data-testid="page-primary-action-btn"
               aria-label="Create new cycle"
               (click)="openCreateModal()"
-              class="bg-sky-600 hover:bg-sky-700 text-white rounded-md px-3 py-1.5 text-xs font-medium transition-colors shrink-0"
+              class="jynko-btn-primary jynko-btn-compact shrink-0"
             >
-              + New Cycle
+              <app-yoko-icon name="plus" [size]="16" />
+              <span>New cycle</span>
             </button>
           }
         </div>
       </div>
 
-      <!-- Page Content: default slate-50 canvas, same padding as the Work Items view canvas -->
-      <div data-testid="project-page-content" class="flex-1 p-2.5 sm:p-4 bg-slate-50 space-y-5">
+      <!-- Page Content: pure #FFFFFF Editorial Swiss canvas -->
+      <div data-testid="project-page-content" class="flex-1 p-3 sm:p-4 bg-white space-y-5">
         <div>
-          <h2 class="text-base font-semibold text-slate-900">Sprint Cycles</h2>
-          <p class="text-xs text-slate-500">
+          <h2 class="text-base font-semibold text-[#111827]">Sprint cycles</h2>
+          <p class="text-xs text-[#6B7280]">
             Time-boxed iterations for scheduled execution in {{ projectService.activeProject()?.name }}
           </p>
         </div>
@@ -58,7 +60,7 @@ import { ProjectBreadcrumbComponent } from '../../shared/components/project-brea
           @for (row of cycleRows(); track row.cycle.id) {
             <div
               [attr.data-cycle-id]="row.cycle.id"
-              class="bg-white border border-slate-200 rounded-md p-4 shadow-card flex flex-col justify-between space-y-4"
+              class="bg-white border border-[#D1D5DB] rounded-[4px] p-4 flex flex-col justify-between space-y-4"
             >
               <div class="space-y-2">
                 <div class="flex items-center justify-between gap-2">
@@ -132,12 +134,12 @@ import { ProjectBreadcrumbComponent } from '../../shared/components/project-brea
               </div>
 
               <!-- Progress & Actions -->
-              <div class="space-y-2 pt-3 border-t border-slate-200">
-                <div class="flex items-center justify-between text-[11px] text-slate-600">
-                  <span>Progress: {{ row.doneCount }}/{{ row.totalCount }} items completed</span>
-                  <span class="font-mono font-medium">{{ row.percent }}%</span>
+              <div class="space-y-2 pt-3 border-t border-[#ECEEF2]">
+                <div class="flex items-center justify-between text-xs text-[#4B5563]">
+                  <span class="tabular-nums">Progress: {{ row.doneCount }}/{{ row.totalCount }} items completed</span>
+                  <span class="font-mono tabular-nums font-medium text-[#111827]">{{ row.percent }}%</span>
                 </div>
-                <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                <div class="w-full h-[3px] bg-[#F3F4F6] rounded-[3px] overflow-hidden">
                   <div
                     class="h-full bg-sky-600 transition-all"
                     [style.width.%]="row.percent"

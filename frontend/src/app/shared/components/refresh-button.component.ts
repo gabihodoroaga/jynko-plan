@@ -1,4 +1,5 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { YokoIconComponent } from '../icons/yoko-icon.component';
 
 /**
  * Icon-only refresh button placed on the left of each project page's
@@ -8,6 +9,7 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
 @Component({
   selector: 'app-refresh-button',
   standalone: true,
+  imports: [YokoIconComponent],
   template: `
     <button
       type="button"
@@ -17,22 +19,9 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
       [title]="label"
       [disabled]="refreshing"
       (click)="refresh.emit()"
-      class="w-7 h-7 rounded-md flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 transition-colors disabled:opacity-60 shrink-0"
+      class="min-h-[30px] w-[30px] rounded-[4px] flex items-center justify-center text-[#4B5563] hover:text-[#111827] hover:bg-[#F3F4F6] border border-[#D1D5DB] bg-white transition-colors disabled:opacity-60 shrink-0"
     >
-      <svg
-        class="w-3.5 h-3.5"
-        [class.animate-spin]="refreshing"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M21 12a9 9 0 1 1-2.64-6.36" />
-        <path d="M21 3v6h-6" />
-      </svg>
+      <app-yoko-icon name="refresh" [size]="16" [class.animate-spin]="refreshing" />
     </button>
   `,
 })

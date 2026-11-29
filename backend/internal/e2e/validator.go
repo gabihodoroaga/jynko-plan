@@ -575,11 +575,11 @@ func assertProjectPageLayout(page *rod.Page, res *ValidationCheckResult, pageLab
 		res.Errors = append(res.Errors, fmt.Sprintf("%s top bar background %q does not match project background %q", pageLabel, get("barBg"), get("projectBg")))
 	}
 
-	if get("contentBg") == "rgb(248, 250, 252)" || get("contentBg") == "rgb(248, 250, 253)" {
-		res.Assertions = append(res.Assertions, fmt.Sprintf("%s page content keeps the default slate-50 canvas", pageLabel))
+	if get("contentBg") == "rgb(255, 255, 255)" {
+		res.Assertions = append(res.Assertions, fmt.Sprintf("%s page content keeps the pure white Editorial Swiss canvas", pageLabel))
 	} else {
 		res.Passed = false
-		res.Errors = append(res.Errors, fmt.Sprintf("%s page content background expected slate-50 rgb(248, 250, 252), got %q", pageLabel, get("contentBg")))
+		res.Errors = append(res.Errors, fmt.Sprintf("%s page content background expected white rgb(255, 255, 255), got %q", pageLabel, get("contentBg")))
 	}
 
 	// Desktop viewport (1440px): top bar px-4/py-2 and content p-4 -> 16px left, 8px / 16px top.
@@ -1036,10 +1036,10 @@ func CheckHomeOverviewWithCtx(browser *rod.Browser, baseURL, outDir string, ctx 
 		time.Sleep(150 * time.Millisecond)
 	}
 
-	metricsPresent := strings.Contains(mainText, "Active Projects") &&
-		strings.Contains(mainText, "Total Work Items") &&
-		strings.Contains(mainText, "In Progress") &&
-		strings.Contains(mainText, "Assigned to Me")
+	metricsPresent := strings.Contains(mainText, "Active projects") &&
+		strings.Contains(mainText, "Total work items") &&
+		strings.Contains(mainText, "In progress") &&
+		strings.Contains(mainText, "Assigned to me")
 	if metricsPresent {
 		res.Assertions = append(res.Assertions, "Home page renders 4 cross-project summary metric cards")
 	} else {
@@ -1093,7 +1093,7 @@ func CheckMyWorkWithCtx(browser *rod.Browser, baseURL, outDir string, ctx *E2ECo
 	defer page.MustClose()
 
 	mainText := page.MustElement("main").MustText()
-	if strings.Contains(mainText, "My Work") && (ctx.ItemKey == "" || strings.Contains(mainText, ctx.ItemKey)) {
+	if strings.Contains(mainText, "My work") && (ctx.ItemKey == "" || strings.Contains(mainText, ctx.ItemKey)) {
 		res.Assertions = append(res.Assertions, fmt.Sprintf("My Work displays assigned item %q for active user", ctx.ItemKey))
 	} else {
 		res.Passed = false
@@ -1245,7 +1245,7 @@ func CheckProjectsCRUDWithCtx(browser *rod.Browser, baseURL, outDir string, ctx 
 		if hasProjNameInput && nameEl != nil {
 			nameVal = nameEl.MustProperty("value").String()
 		}
-		if strings.Contains(bodyText, "Edit Project") && hasProjNameInput && hasProjPrefixInput && hasProjDescInput && nameVal == ctx.ProjectName {
+		if strings.Contains(bodyText, "Edit project") && hasProjNameInput && hasProjPrefixInput && hasProjDescInput && nameVal == ctx.ProjectName {
 			descEl.MustSelectAllText().MustInput("Updated E2E project description")
 			if hasSave, saveBtn, _ := page.Has(`dialog[open] button[type="submit"]`); hasSave && saveBtn != nil {
 				saveBtn.MustClick()
@@ -2156,8 +2156,8 @@ func CheckSettingsWithCtx(browser *rod.Browser, baseURL, outDir string, ctx *E2E
 	mainText := page.MustElement("main").MustText()
 
 	if strings.Contains(asideText, "Settings") &&
-		strings.Contains(asideText, "General Settings") &&
-		strings.Contains(asideText, "Per-Project Settings") {
+		strings.Contains(asideText, "General settings") &&
+		strings.Contains(asideText, "Project settings") {
 		res.Assertions = append(res.Assertions, "Secondary panel switches to Settings navigation (General Settings + Per-Project Settings list)")
 	} else {
 		res.Passed = false
@@ -2299,11 +2299,11 @@ func assertProjectBackgroundColorPickerWithCtx(page *rod.Page, res *ValidationCh
 		};
 	}`)
 	barBg, contentBg := colors.Get("bar").Str(), colors.Get("content").Str()
-	if barBg == "rgb(255, 241, 242)" && (contentBg == "rgb(248, 250, 252)" || contentBg == "rgb(248, 250, 253)") {
-		res.Assertions = append(res.Assertions, "Project background colour chosen in Settings (Rose) is applied to the Cycles page top bar only; page content keeps slate-50")
+	if barBg == "rgb(255, 241, 242)" && contentBg == "rgb(255, 255, 255)" {
+		res.Assertions = append(res.Assertions, "Project background colour chosen in Settings (Rose) is applied to the Cycles page top bar only; page content keeps pure white canvas")
 	} else {
 		res.Passed = false
-		res.Errors = append(res.Errors, fmt.Sprintf("Cycles page expected Rose top bar rgb(255, 241, 242) and slate-50 content rgb(248, 250, 252), got bar=%q content=%q", barBg, contentBg))
+		res.Errors = append(res.Errors, fmt.Sprintf("Cycles page expected Rose top bar rgb(255, 241, 242) and white content rgb(255, 255, 255), got bar=%q content=%q", barBg, contentBg))
 	}
 
 	// Restore default colour.

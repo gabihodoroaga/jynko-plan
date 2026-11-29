@@ -2,29 +2,31 @@ import { Component, computed, effect, inject, input, output } from '@angular/cor
 import { CommonModule } from '@angular/common';
 import { WorkItemService } from '../../../core/services/work-item.service';
 import { ScionAgent, WorkItem } from '../../../core/models/project.model';
+import { YokoIconComponent } from '../../../shared/icons/yoko-icon.component';
 
 @Component({
   selector: 'app-work-item-scion-bar',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, YokoIconComponent],
   template: `
     @if (scionEnabled() || item().impl_agent_id || item().review_agent_id) {
       <div
-        class="rounded-md bg-slate-50 border border-slate-200 p-2.5 space-y-2"
+        class="rounded-[4px] bg-[#F9FAFB] border border-[#ECEEF2] p-2.5 space-y-2"
         data-testid="scion-agent-bar"
       >
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            <span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>
-            Scion AI Agents
+          <div class="flex items-center gap-1.5 text-xs font-medium text-[#4B5563]">
+            <app-yoko-icon name="lightning-bolt" [size]="16" class="text-[#2B4EC7]" />
+            <span>Scion AI agents</span>
           </div>
           <button
             type="button"
             aria-label="Refresh Scion agent status"
             (click)="refresh()"
-            class="px-2 py-0.5 rounded border border-slate-200 bg-white hover:bg-slate-100 text-[11px] text-slate-600 transition-colors"
+            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] border border-[#D1D5DB] bg-white hover:bg-[#F3F4F6] text-xs text-[#4B5563] hover:text-[#111827] transition-colors"
           >
-            Refresh
+            <app-yoko-icon name="refresh" [size]="14" />
+            <span>Refresh</span>
           </button>
         </div>
 

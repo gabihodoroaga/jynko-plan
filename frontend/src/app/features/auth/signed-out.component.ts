@@ -3,52 +3,38 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService, DevAccountPreset } from '../../core/services/auth.service';
+import { YokoIconComponent } from '../../shared/icons/yoko-icon.component';
 
 @Component({
   selector: 'app-signed-out',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, YokoIconComponent],
   template: `
-    <main class="min-h-dvh w-full bg-slate-50 flex flex-col items-center justify-center p-4 sm:p-6 text-slate-900">
-      <div data-testid="signed-out-card" class="w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-[0_12px_32px_rgba(15,23,42,0.08)] overflow-hidden">
+    <main class="min-h-dvh w-full bg-[#F9FAFB] flex flex-col items-center justify-center p-4 sm:p-6 text-[#111827]">
+      <div data-testid="signed-out-card" class="w-full max-w-md bg-white border border-[#D1D5DB] rounded-[6px] overflow-hidden">
         <!-- Brand & Heading -->
-        <div class="px-6 pt-6 pb-4 border-b border-slate-100 text-center">
+        <div class="px-6 pt-6 pb-4 border-b border-[#ECEEF2] text-center">
           <div class="inline-flex items-center justify-center gap-2 mb-3">
             <span
-              class="w-8 h-8 rounded-xl text-white flex items-center justify-center shadow-sm"
-              style="background: linear-gradient(135deg, #1a73e8 0%, #6366f1 52%, #a855f7 100%)"
+              class="w-7 h-7 rounded-[4px] bg-[#EDF2FF] border border-[#D0DCFF] text-[#2B4EC7] flex items-center justify-center shrink-0"
             >
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M12 2.5 20.5 7.5v9L12 21.5 3.5 16.5v-9L12 2.5Z"
-                  stroke="currentColor"
-                  stroke-width="2.2"
-                  stroke-linejoin="round"
-                />
-                <path
-                  d="M12 7v10M7.5 9.5 12 12l4.5-2.5"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
+              <app-yoko-icon name="presentation-board" [size]="18" />
             </span>
-            <span class="text-base font-bold tracking-tight text-slate-900">Jynko</span>
+            <span class="text-base font-semibold tracking-[-0.025em] text-[#111827]">Jynko</span>
           </div>
 
-          <h1 class="text-lg font-semibold text-slate-900">
+          <h1 class="text-lg font-semibold text-[#111827]">
             {{ isSwitchMode() ? 'Choose an account' : 'You are signed out' }}
           </h1>
           @if (authService.lastSignedOutUser(); as prev) {
-            <p class="mt-1 text-xs text-slate-500">
-              Previous session: <span class="font-medium text-slate-700">{{ prev.name }}</span>
+            <p class="mt-1 text-xs text-[#6B7280]">
+              Previous session: <span class="font-medium text-[#111827]">{{ prev.name }}</span>
               @if (prev.email && prev.email !== prev.name) {
                 <span> ({{ prev.email }})</span>
               }
             </p>
           } @else {
-            <p class="mt-1 text-xs text-slate-500">
+            <p class="mt-1 text-xs text-[#6B7280]">
               Select how you would like to sign in to Jynko.
             </p>
           }
@@ -61,19 +47,17 @@ import { AuthService, DevAccountPreset } from '../../core/services/auth.service'
               type="button"
               (click)="continueWithIAP()"
               aria-label="Sign in with Google Cloud IAP"
-              class="w-full min-h-11 px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-medium transition-colors shadow-sm flex items-center justify-center gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+              class="jynko-btn-primary w-full min-h-[40px]"
             >
-              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
+              <app-yoko-icon name="external-link" [size]="16" />
               <span>{{ isSwitchMode() ? 'Continue to Google Account Chooser' : 'Sign in with Google' }}</span>
             </button>
 
-            <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-2.5">
-              <div class="text-xs font-semibold text-slate-800">
+            <div class="rounded-[4px] bg-[#F9FAFB] border border-[#ECEEF2] p-3.5 space-y-2.5">
+              <div class="text-xs font-semibold text-[#111827]">
                 Want to switch to a different Google account?
               </div>
-              <p class="text-[11px] leading-relaxed text-slate-600">
+              <p class="text-[11px] leading-relaxed text-[#4B5563]">
                 Your Jynko IAP session cookie has been cleared. If multiple Google accounts are active in this browser, clicking above opens the Google Account Chooser. If only one Google account is signed in, add another account or sign out of Google first so Google does not auto-select it:
               </p>
               <div class="flex flex-wrap items-center gap-2 pt-0.5">
@@ -82,20 +66,20 @@ import { AuthService, DevAccountPreset } from '../../core/services/auth.service'
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Add another Google account"
-                  class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-medium text-slate-700 transition-colors"
+                  class="jynko-btn-outline jynko-btn-compact"
                 >
                   <span>Add Google account</span>
-                  <span aria-hidden="true">↗</span>
+                  <app-yoko-icon name="external-link" [size]="14" class="text-[#4B5563]" />
                 </a>
                 <a
                   href="https://accounts.google.com/Logout"
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Sign out of Google in browser"
-                  class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-medium text-slate-700 transition-colors"
+                  class="jynko-btn-outline jynko-btn-compact"
                 >
                   <span>Sign out of Google</span>
-                  <span aria-hidden="true">↗</span>
+                  <app-yoko-icon name="external-link" [size]="14" class="text-[#4B5563]" />
                 </a>
               </div>
             </div>
@@ -105,10 +89,10 @@ import { AuthService, DevAccountPreset } from '../../core/services/auth.service'
           <div class="p-5 space-y-5">
             <div class="space-y-2">
               <div class="flex items-center justify-between">
-                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                  Choose an Account (Local Dev)
+                <span class="text-xs font-medium text-[#6B7280]">
+                  Choose an account (local dev)
                 </span>
-                <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 font-medium">
+                <span class="text-[11px] px-2 py-0.5 rounded-[3px] bg-[#FFF9DB] border border-[#F3DF99] text-[#8C5A00] font-medium">
                   ENV=dev
                 </span>
               </div>
@@ -203,8 +187,8 @@ import { AuthService, DevAccountPreset } from '../../core/services/auth.service'
                   "
                 />
                 @if (emailError()) {
-                  <div id="signed-out-email-error" class="text-xs text-rose-600 flex items-center gap-1 mt-0.5">
-                    <span role="img" aria-label="Error">⚠</span>
+                  <div id="signed-out-email-error" class="text-xs text-[#C92A2A] flex items-center gap-1.5 mt-0.5">
+                    <app-yoko-icon name="warning" [size]="16" />
                     <span>{{ emailError() }}</span>
                   </div>
                 }

@@ -8,7 +8,7 @@ import { WorkItemPriority } from '../../core/models/project.model';
   imports: [CommonModule],
   template: `
     <span
-      class="inline-flex items-center px-2 py-0.5 rounded-md border text-[11px] font-medium leading-4"
+      class="inline-flex items-center px-2 py-0.5 rounded-sm border text-[12px] font-medium leading-4"
       [ngClass]="badgeClasses"
     >
       <span>{{ label }}</span>
@@ -38,16 +38,16 @@ export class PriorityBadgeComponent {
   get badgeClasses(): string {
     switch (this.priority) {
       case 'URGENT':
-        return 'bg-rose-50 text-rose-700 border-rose-200';
+        return 'bg-[#FFF5F5] text-[#C92A2A] border-[#FAD1D1]';
       case 'HIGH':
-        return 'bg-amber-50 text-amber-700 border-amber-200';
+        return 'bg-[#FFF9DB] text-[#8C5A00] border-[#F3DF99]';
       case 'MEDIUM':
-        return 'bg-sky-50 text-sky-700 border-sky-200';
+        return 'bg-[#F3F4F6] text-[#4B5563] border-[#ECEEF2]';
       case 'LOW':
-        return 'bg-slate-100 text-slate-600 border-slate-200';
+        return 'bg-transparent text-[#6B7280] border-transparent';
       case 'NONE':
       default:
-        return 'bg-slate-50 text-slate-400 border-slate-200';
+        return 'bg-transparent text-[#6B7280] border-transparent';
     }
   }
 }

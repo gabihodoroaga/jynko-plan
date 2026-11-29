@@ -10,33 +10,33 @@ import { ModalComponent } from '../../../shared/components/modal.component';
   standalone: true,
   imports: [CommonModule, FormsModule, ModalComponent],
   template: `
-    <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2 bg-white border-b border-slate-200">
+    <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2 bg-[#FCFCFD] border-b border-[#D1D5DB]">
       <div class="flex flex-wrap items-center gap-1.5">
-        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mr-1">
+        <span class="text-xs font-medium text-[#6B7280] mr-1">
           Collections:
         </span>
         <button
           type="button"
           (click)="pageService.activeCollectionId.set('')"
-          class="px-2.5 py-1 rounded-md text-xs font-medium transition-colors"
+          class="px-2.5 py-1 rounded-[4px] text-xs font-medium transition-colors"
           [ngClass]="
             pageService.activeCollectionId() === ''
-              ? 'bg-sky-50 text-sky-700 border border-sky-200'
-              : 'text-slate-600 hover:bg-slate-100 border border-transparent'
+              ? 'bg-[#EDF2FF] text-[#2B4EC7] border border-[#D0DCFF]'
+              : 'text-[#4B5563] hover:bg-[#F3F4F6] hover:text-[#111827] border border-transparent'
           "
         >
-          All Pages
+          All pages
         </button>
 
         @for (col of pageService.collections(); track col.id) {
           <button
             type="button"
             (click)="pageService.activeCollectionId.set(col.id)"
-            class="px-2.5 py-1 rounded-md text-xs font-medium transition-colors"
+            class="px-2.5 py-1 rounded-[4px] text-xs font-medium transition-colors"
             [ngClass]="
               pageService.activeCollectionId() === col.id
-                ? 'bg-sky-50 text-sky-700 border border-sky-200'
-                : 'text-slate-600 hover:bg-slate-100 border border-transparent'
+                ? 'bg-[#EDF2FF] text-[#2B4EC7] border border-[#D0DCFF]'
+                : 'text-[#4B5563] hover:bg-[#F3F4F6] hover:text-[#111827] border border-transparent'
             "
           >
             {{ col.name }}

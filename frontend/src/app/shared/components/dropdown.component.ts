@@ -9,6 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { YokoIconComponent } from '../icons/yoko-icon.component';
 
 export interface DropdownOption {
   value: string;
@@ -20,7 +21,7 @@ export interface DropdownOption {
 @Component({
   selector: 'app-dropdown',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, YokoIconComponent],
   template: `
     <div class="relative inline-block text-left" [ngClass]="fullWidth ? 'w-full' : ''">
       <!-- Styled Trigger Button -->
@@ -30,11 +31,11 @@ export interface DropdownOption {
         (click)="toggleOpen($event)"
         [attr.aria-label]="ariaLabel || placeholder"
         [attr.aria-expanded]="isOpen()"
-        class="flex items-center justify-between gap-2 bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 rounded-md text-slate-700 transition-colors focus:outline-none focus:border-slate-300 disabled:opacity-50 disabled:pointer-events-none select-none"
+        class="flex items-center justify-between gap-2 bg-white border border-[#D1D5DB] hover:bg-[#F9FAFB] hover:border-[#9CA3AF] rounded-[4px] text-[#111827] transition-colors focus:outline-none focus:border-[#3B5BDB] disabled:opacity-50 disabled:pointer-events-none select-none"
         [ngClass]="[
           fullWidth ? 'w-full' : '',
           maxWidth ? maxWidth : '',
-          size === 'sm' ? 'px-2 py-1 text-[11px]' : 'px-2.5 py-1.5 text-xs'
+          size === 'sm' ? 'min-h-[30px] px-2 py-1 text-[12px]' : 'min-h-[36px] px-2.5 py-1.5 text-[13px]'
         ]"
       >
         <span class="flex items-center gap-1.5 truncate">
@@ -43,23 +44,18 @@ export interface DropdownOption {
           }
           <span
             class="truncate"
-            [ngClass]="isShowingEmptyLabel() ? 'text-slate-400 font-normal' : 'font-medium text-slate-700'"
+            [ngClass]="isShowingEmptyLabel() ? 'text-[#6B7280] font-normal' : 'font-medium text-[#111827]'"
           >
             {{ triggerDisplayLabel() }}
           </span>
         </span>
 
         <!-- Chevron Icon -->
-        <svg
-          class="w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-150"
-          [ngClass]="isOpen() ? 'rotate-180 text-slate-600' : ''"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-        >
-          <path d="m6 9 6 6 6-6" />
-        </svg>
+        <app-yoko-icon
+          name="chevron-down"
+          [size]="14"
+          [svgClass]="isOpen() ? 'rotate-180 text-[#111827] transition-transform duration-150' : 'text-[#4B5563] transition-transform duration-150'"
+        ></app-yoko-icon>
       </button>
 
       <!-- Styled Floating Options Menu -->
@@ -67,7 +63,7 @@ export interface DropdownOption {
         <div
           role="listbox"
           (click)="$event.stopPropagation()"
-          class="absolute z-50 mt-1 min-w-[168px] max-w-[calc(100vw-1.5rem)] max-h-60 overflow-y-auto rounded-lg bg-white border border-slate-200 shadow-[0_8px_24px_rgba(15,23,42,0.10)] py-1 text-xs"
+          class="absolute z-50 mt-1 min-w-[168px] max-w-[calc(100vw-1.5rem)] max-h-60 overflow-y-auto rounded-[4px] bg-white border border-[#D1D5DB] py-1 text-[13px]"
           [ngClass]="[
             fullWidth ? 'w-full' : '',
             align === 'right' ? 'right-0' : 'left-0',
@@ -83,17 +79,17 @@ export interface DropdownOption {
               class="w-full flex items-center justify-between gap-2.5 px-2.5 py-1.5 text-left transition-colors"
               [ngClass]="
                 opt.value === value
-                  ? 'bg-sky-50/80 text-sky-700 font-medium'
-                  : 'text-slate-700 hover:bg-slate-100/80'
+                  ? 'bg-[#EDF2FF] text-[#2B4EC7] font-medium'
+                  : 'text-[#111827] hover:bg-[#F9FAFB]'
               "
             >
               <span class="flex items-center gap-2 min-w-0 truncate">
                 @if (opt.dotColor) {
                   <span class="w-2 h-2 rounded-full shrink-0" [style.backgroundColor]="opt.dotColor"></span>
                 }
-                <span class="truncate text-[12px]">{{ opt.label }}</span>
+                <span class="truncate text-[13px]">{{ opt.label }}</span>
                 @if (opt.badge) {
-                  <span class="px-1.5 py-0.2 rounded bg-slate-100 border border-slate-200 font-mono text-[10px] text-slate-500">
+                  <span class="px-1.5 py-0.5 rounded-[3px] bg-[#F3F4F6] border border-[#ECEEF2] font-mono text-[11px] text-[#6B7280]">
                     {{ opt.badge }}
                   </span>
                 }
