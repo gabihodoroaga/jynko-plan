@@ -1595,7 +1595,7 @@ func CheckWorkItemDetailWithCtx(browser *rod.Browser, baseURL, outDir string, ct
 			res.Assertions = append(res.Assertions, "Opening a work item in the side drawer fetches its latest version from the server (GET .../items/:id)")
 		} else {
 			res.Passed = false
-			res.Errors = append(res.Errors, "Opening the work item drawer did not request GET .../items/item-1")
+			res.Errors = append(res.Errors, "Opening the work item drawer did not request GET .../items/:id")
 		}
 		if hasDrawer, drawerEl, _ := page.Has(`app-work-item-detail-drawer aside`); hasDrawer && drawerEl != nil {
 			drawerText := drawerEl.MustText()
@@ -1633,7 +1633,7 @@ func CheckWorkItemDetailWithCtx(browser *rod.Browser, baseURL, outDir string, ct
 			assertCommentPasteUpload(drawerEl, "side drawer", &res)
 
 			// PLAN-20: drawer header layout, icon-only actions and item refresh
-			assertWorkItemHeaderLayout(page, drawerEl, "side drawer", "work-item-drawer-actions", "/projects/"+ctx.ProjectID+"/items/item-1", true, &res)
+			assertWorkItemHeaderLayout(page, drawerEl, "side drawer", "work-item-drawer-actions", itemPathSuffix, true, &res)
 
 			// PLAN-17: the drawer exposes a Delete button guarded by a confirmation dialog (cancelled here)
 			assertWorkItemDeleteCancel(page, drawerEl, "side drawer", &res)
