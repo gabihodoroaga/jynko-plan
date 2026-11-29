@@ -489,3 +489,78 @@ textarea.auto-grow-comment {
   padding: 0.875rem 1rem;
   overflow-x: auto;
 }
+
+/* ============================================================================
+ * In-progress button state (PLAN-22): a spinning ring plus staggered pulsing dots.
+ * The button stays in its accent colour (not the grey disabled look) but ignores clicks
+ * until the server replies.
+ * ============================================================================ */
+button.posting-btn:disabled {
+  background-color: #0284c7; /* sky-600, same as the idle Post Comment button */
+  color: #FFFFFF;
+  cursor: progress;
+  opacity: 0.92;
+}
+
+.jy-btn-spinner {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: currentColor;
+  animation: jy-spin 0.7s linear infinite;
+}
+
+.jy-loading-dots {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+  margin-left: -2px;
+}
+
+.jy-loading-dots > span {
+  width: 3px;
+  height: 3px;
+  border-radius: 9999px;
+  background-color: currentColor;
+  opacity: 0.3;
+  animation: jy-dot-pulse 1.2s ease-in-out infinite;
+}
+
+.jy-loading-dots > span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.jy-loading-dots > span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes jy-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes jy-dot-pulse {
+  0%, 80%, 100% {
+    opacity: 0.3;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jy-btn-spinner {
+    animation-duration: 1.6s;
+  }
+  .jy-loading-dots > span {
+    animation: none;
+    opacity: 0.7;
+  }
+}
