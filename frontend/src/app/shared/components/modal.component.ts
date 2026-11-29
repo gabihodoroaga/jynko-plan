@@ -10,29 +10,30 @@ import {
   ViewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { YokoIconComponent } from '../icons/yoko-icon.component';
 
 @Component({
   selector: 'app-modal',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, YokoIconComponent],
   template: `
     <dialog
       #dialogEl
       [attr.closedby]="'any'"
       [attr.aria-labelledby]="titleId"
       (close)="onNativeClose()"
-      class="w-[calc(100vw-1.5rem)] sm:w-full max-h-[90dvh] overflow-y-auto rounded-lg bg-white border border-slate-200 shadow-lg p-0 text-slate-900"
+      class="w-[calc(100vw-1.5rem)] sm:w-full max-h-[90dvh] overflow-y-auto rounded-[6px] bg-white border border-[#D1D5DB] p-0 text-[#111827]"
       [ngClass]="maxWidth"
     >
-      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200">
-        <h2 [id]="titleId" class="text-sm font-semibold text-slate-900">{{ title }}</h2>
+      <div class="flex items-center justify-between px-4 py-3 bg-[#F9FAFB] border-b border-[#ECEEF2]">
+        <h2 [id]="titleId" class="text-[15px] font-semibold tracking-[-0.025em] text-[#111827]">{{ title }}</h2>
         <button
           type="button"
           (click)="close()"
-          class="text-slate-400 hover:text-slate-700 text-xs px-1.5 py-0.5 rounded hover:bg-slate-100"
+          class="inline-flex items-center justify-center p-1 rounded-[4px] text-[#4B5563] hover:text-[#111827] hover:bg-[#F3F4F6] transition-colors"
           aria-label="Close modal"
         >
-          ✕
+          <app-yoko-icon name="cross" [size]="16"></app-yoko-icon>
         </button>
       </div>
       <div class="p-4">

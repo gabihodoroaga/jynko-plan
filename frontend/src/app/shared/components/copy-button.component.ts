@@ -1,12 +1,14 @@
 import { Component, Input, OnDestroy, signal } from '@angular/core';
+import { YokoIconComponent } from '../icons/yoko-icon.component';
 
 /**
- * Tiny icon-only button that copies the given raw text to the clipboard.
+ * Icon-only button that copies the given raw text to the clipboard.
  * Shows a check icon briefly after a successful copy.
  */
 @Component({
   selector: 'app-copy-button',
   standalone: true,
+  imports: [YokoIconComponent],
   template: `
     <button
       type="button"
@@ -14,17 +16,12 @@ import { Component, Input, OnDestroy, signal } from '@angular/core';
       [attr.aria-label]="label"
       [attr.title]="copied() ? 'Copied!' : label"
       [attr.data-copied]="copied() ? 'true' : null"
-      class="inline-flex items-center justify-center w-5 h-5 rounded bg-white/80 border border-slate-200 text-slate-400 hover:text-sky-600 hover:border-slate-300 transition-colors"
+      class="inline-flex items-center justify-center w-6 h-6 rounded-[4px] bg-white border border-[#D1D5DB] text-[#4B5563] hover:text-[#2B4EC7] hover:bg-[#F9FAFB] transition-colors"
     >
       @if (copied()) {
-        <svg class="w-3 h-3 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M20 6 9 17l-5-5" />
-        </svg>
+        <app-yoko-icon name="check" [size]="16" svgClass="text-[#2B8A3E]"></app-yoko-icon>
       } @else {
-        <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-        </svg>
+        <app-yoko-icon name="copy" [size]="16"></app-yoko-icon>
       }
     </button>
   `,

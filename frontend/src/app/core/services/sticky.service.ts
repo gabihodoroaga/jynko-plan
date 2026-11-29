@@ -10,12 +10,12 @@ import {
 } from '../models/project.model';
 
 const RANDOM_STICKY_THOUGHTS: string[] = [
-  '🚀 Benchmark Firestore atomic sequence transactions under concurrent load',
-  '🎨 Keep all surfaces strictly in light-mode slate-50 palette',
-  '🧠 Test Gemini 2.5 Flash context ranking with 50+ work items and wiki pages',
-  '🔐 Double-check X-Goog-Authenticated-User-Email fallback in local dev mode',
-  '📌 Convert sprint retro action items directly into HODO work items',
-  '✨ Auto-create project Wiki collection whenever a new project is initialized',
+  'Benchmark Firestore atomic sequence transactions under concurrent load',
+  'Keep all surfaces strictly in Editorial Swiss light-mode palette',
+  'Test Gemini 2.5 Flash context ranking with 50+ work items and wiki pages',
+  'Double-check X-Goog-Authenticated-User-Email fallback in local dev mode',
+  'Convert sprint retro action items directly into project work items',
+  'Auto-create project Wiki collection whenever a new project is initialized',
 ];
 
 @Injectable({

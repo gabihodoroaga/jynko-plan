@@ -14,11 +14,12 @@ import {
 } from '../../../core/models/project.model';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge.component';
 import { PriorityBadgeComponent } from '../../../shared/components/priority-badge.component';
+import { YokoIconComponent } from '../../../shared/icons/yoko-icon.component';
 
 @Component({
   selector: 'app-work-item-board',
   standalone: true,
-  imports: [CommonModule, DragDropModule, StatusBadgeComponent, PriorityBadgeComponent],
+  imports: [CommonModule, DragDropModule, StatusBadgeComponent, PriorityBadgeComponent, YokoIconComponent],
   host: {
     class: 'block h-full',
   },
@@ -30,13 +31,13 @@ import { PriorityBadgeComponent } from '../../../shared/components/priority-badg
       @for (col of columns(); track col.status) {
         <div
           [attr.data-board-column]="col.status"
-          class="board-column w-[82vw] max-w-[288px] sm:w-72 snap-center shrink-0 h-full bg-slate-50 border border-slate-200 rounded-md flex flex-col"
+          class="board-column w-[82vw] max-w-[288px] sm:w-72 snap-center shrink-0 h-full bg-[#F9FAFB] border border-[#ECEEF2] rounded-[4px] flex flex-col"
         >
           <!-- Column Header -->
-          <div class="flex items-center justify-between px-3 py-2.5 border-b border-slate-200 bg-white rounded-t-md shrink-0">
+          <div class="flex items-center justify-between px-3 py-2.5 border-b border-[#ECEEF2] bg-[#F9FAFB] rounded-t-[4px] shrink-0">
             <div class="flex items-center gap-2">
               <app-status-badge [status]="col.status"></app-status-badge>
-              <span class="text-[11px] font-mono text-slate-400">{{ col.items.length }}</span>
+              <span class="text-xs font-mono tabular-nums text-[#6B7280]">{{ col.items.length }}</span>
             </div>
           </div>
 
@@ -55,20 +56,20 @@ import { PriorityBadgeComponent } from '../../../shared/components/priority-badg
                 [cdkDragDisabled]="!projectService.canEdit()"
                 [attr.data-item-key]="item.key"
                 (click)="workItemService.openItemDetail(item.id)"
-                class="bg-white border border-slate-200 rounded-md p-3 shadow-card hover:border-slate-300 transition-colors cursor-pointer select-none"
+                class="bg-white border border-[#D1D5DB] rounded-[4px] p-3 hover:border-[#9CA3AF] transition-colors cursor-pointer select-none"
               >
                 <div class="flex items-center justify-between mb-1.5">
-                  <span class="font-mono text-[11px] font-medium text-slate-400">
+                  <span class="font-mono tabular-nums text-[11px] font-medium text-[#6B7280]">
                     {{ item.key }}
                   </span>
                   @if (item.estimate !== undefined && item.estimate !== null) {
-                    <span class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-[10px] font-mono text-slate-600">
+                    <span class="px-1.5 py-0.5 rounded-[3px] bg-[#F3F4F6] border border-[#ECEEF2] text-[11px] font-mono tabular-nums text-[#4B5563]">
                       {{ item.estimate }}p
                     </span>
                   }
                 </div>
 
-                <h4 class="text-xs font-medium text-slate-900 leading-snug mb-2.5">
+                <h4 class="text-[13px] font-medium text-[#111827] leading-snug mb-2.5">
                   {{ item.title }}
                 </h4>
 
@@ -77,7 +78,7 @@ import { PriorityBadgeComponent } from '../../../shared/components/priority-badg
 
                   @if (item.due_date) {
                     <span
-                      class="px-1.5 py-0.5 rounded-md bg-slate-50 border border-slate-200 text-[11px] text-slate-600"
+                      class="px-1.5 py-0.5 rounded-[3px] bg-[#F9FAFB] border border-[#ECEEF2] text-[11px] font-mono tabular-nums text-[#6B7280]"
                     >
                       {{ item.due_date | date: 'MMM d' }}
                     </span>
@@ -85,16 +86,17 @@ import { PriorityBadgeComponent } from '../../../shared/components/priority-badg
 
                   @if (item.sub_item_count > 0 && settingsService.generalSettings().showSubItemProgressOnCards) {
                     <span
-                      class="px-1.5 py-0.5 rounded-md bg-slate-50 border border-slate-200 text-[11px] font-mono text-slate-600"
+                      class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[3px] bg-[#F3F4F6] border border-[#ECEEF2] text-[11px] font-mono tabular-nums text-[#4B5563]"
                     >
-                      ✓ {{ item.completed_sub_count }}/{{ item.sub_item_count }}
+                      <app-yoko-icon name="check" [size]="16" />
+                      <span>{{ item.completed_sub_count }}/{{ item.sub_item_count }}</span>
                     </span>
                   }
 
                   @for (lblId of item.label_ids; track lblId) {
                     @if (getLabel(lblId); as lbl) {
                       <span
-                        class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border border-slate-200 bg-slate-50 text-[11px] text-slate-600"
+                        class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[3px] border border-[#ECEEF2] bg-[#F9FAFB] text-[11px] text-[#4B5563]"
                       >
                         <span
                           class="w-1.5 h-1.5 rounded-full"

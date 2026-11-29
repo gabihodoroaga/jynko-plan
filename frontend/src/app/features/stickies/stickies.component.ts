@@ -6,32 +6,34 @@ import { ProjectService } from '../../core/services/project.service';
 import { AuthService } from '../../core/services/auth.service';
 import { WorkItemService } from '../../core/services/work-item.service';
 import { Sticky, StickyColor } from '../../core/models/project.model';
+import { YokoIconComponent } from '../../shared/icons/yoko-icon.component';
 
 @Component({
   selector: 'app-stickies',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, YokoIconComponent],
   template: `
-    <div class="w-full p-4 sm:p-6 space-y-5 bg-slate-50 min-h-full">
+    <div class="w-full p-4 sm:p-6 space-y-5 bg-white min-h-full">
       <!-- Top Header & Action Controls -->
       <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 class="text-base font-semibold text-slate-900">Stickies</h2>
-          <p class="text-xs text-slate-500">
-            Quick colorful sticky notes for brainstorming and scratchpad thoughts
+          <h2 class="text-base font-semibold text-[#111827]">Stickies</h2>
+          <p class="text-xs text-[#6B7280]">
+            Quick sticky notes for brainstorming and scratchpad thoughts
           </p>
         </div>
 
         <div class="flex items-center gap-2">
           <!-- Search input -->
-          <div class="relative">
+          <div class="relative flex items-center">
+            <app-yoko-icon name="search" [size]="16" class="text-[#4B5563] absolute left-2.5 pointer-events-none" />
             <input
               type="search"
               [ngModel]="stickyService.searchQuery()"
               (ngModelChange)="stickyService.searchQuery.set($event)"
               placeholder="Filter notes..."
               aria-label="Filter stickies by text"
-              class="h-8 pl-3 pr-3 rounded-md bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-slate-300"
+              class="min-h-[30px] pl-8 pr-3 py-1 rounded-[4px] bg-white border border-[#D1D5DB] text-xs text-[#111827] placeholder-[#6B7280] focus:outline-none focus:border-[#3B5BDB]"
             />
           </div>
 
@@ -40,19 +42,20 @@ import { Sticky, StickyColor } from '../../core/models/project.model';
               type="button"
               (click)="stickyService.addRandomSticky()"
               aria-label="Surprise me random sticky"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-xs font-medium text-slate-700 shadow-sm transition-colors"
+              class="jynko-btn-outline jynko-btn-compact"
             >
-              <span>🎲</span>
-              <span>Surprise Me</span>
+              <app-yoko-icon name="lightning-bolt" [size]="16" class="text-[#4B5563]" />
+              <span>Surprise me</span>
             </button>
 
             <button
               type="button"
               (click)="isComposerOpen.set(!isComposerOpen())"
               aria-label="Create new sticky"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-sky-600 hover:bg-sky-700 text-white text-xs font-medium shadow-sm transition-colors"
+              class="jynko-btn-primary jynko-btn-compact"
             >
-              <span>+ New sticky</span>
+              <app-yoko-icon name="plus" [size]="16" />
+              <span>New sticky</span>
             </button>
           }
         </div>
@@ -156,30 +159,31 @@ import { Sticky, StickyColor } from '../../core/models/project.model';
         }
       </div>
 
-      <!-- Colorful Stickies Grid -->
+      <!-- Stickies Grid -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         @for (sticky of stickyService.filteredStickies(); track sticky.id) {
           @let pal = stickyService.getPalette(sticky.color);
           <div
-            class="rounded-xl border-2 p-4 shadow-sm flex flex-col justify-between gap-3 transition-transform hover:-translate-y-0.5"
+            class="rounded-[4px] border p-4 flex flex-col justify-between gap-3 transition-colors"
             [style.backgroundColor]="pal.bgHex"
             [style.borderColor]="pal.borderHex"
             [style.color]="pal.textHex"
           >
-            <!-- Top Row: Funny Color Label + Pin / Convert / Delete Actions -->
+            <!-- Top Row: Color Label + Pin / Convert / Delete Actions -->
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-1.5 min-w-0">
                 <span
-                  class="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold uppercase tracking-wide bg-white/60 border border-black/10"
+                  class="px-2 py-0.5 rounded-[3px] text-[11px] font-mono font-medium bg-white/70 border border-black/10"
                 >
                   {{ pal.label }}
                 </span>
                 @if (sticky.is_pinned) {
                   <span
-                    class="px-1.5 py-0.5 rounded bg-white/70 text-[10px] font-semibold"
+                    class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[3px] bg-white/80 text-[11px] font-medium"
                     title="Pinned note"
                   >
-                    📌 Pinned
+                    <app-yoko-icon name="tag" [size]="14" />
+                    <span>Pinned</span>
                   </span>
                 }
               </div>
@@ -191,30 +195,31 @@ import { Sticky, StickyColor } from '../../core/models/project.model';
                       type="button"
                       (click)="stickyService.togglePin(sticky.id)"
                       [attr.aria-label]="sticky.is_pinned ? 'Unpin sticky' : 'Pin sticky'"
-                      class="p-1 rounded hover:bg-black/10 text-xs transition-colors"
+                      class="p-1 rounded-[4px] hover:bg-black/10 transition-colors"
                       [title]="sticky.is_pinned ? 'Unpin' : 'Pin to top'"
                     >
-                      📌
+                      <app-yoko-icon name="tag" [size]="16" />
                     </button>
                   }
                   <button
                     type="button"
                     (click)="convertToWorkItem(sticky)"
                     aria-label="Convert sticky to work item"
-                    class="px-1.5 py-0.5 rounded hover:bg-black/10 text-[10px] font-medium transition-colors"
-                    title="Convert note to Work Item"
+                    class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[4px] hover:bg-black/10 text-[11px] font-medium transition-colors"
+                    title="Convert note to work item"
                   >
-                    ↗ Task
+                    <app-yoko-icon name="external-link" [size]="14" />
+                    <span>Task</span>
                   </button>
                   @if (canManageSticky(sticky)) {
                     <button
                       type="button"
                       (click)="stickyService.deleteSticky(sticky.id)"
                       aria-label="Delete sticky"
-                      class="p-1 rounded hover:bg-black/10 text-xs transition-colors"
+                      class="p-1 rounded-[4px] hover:bg-black/10 transition-colors"
                       title="Delete sticky"
                     >
-                      ✕
+                      <app-yoko-icon name="cross" [size]="16" />
                     </button>
                   }
                 </div>

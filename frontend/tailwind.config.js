@@ -5,63 +5,112 @@ module.exports = {
   theme: {
     extend: {
       colors: {
+        // Editorial Swiss (Direction C) Neutral & Ink Hierarchy
         slate: {
-          50: '#f8fafd',  // Gemini / Antigravity subtle surface
-          100: '#f0f4f9', // Gemini sidebar & surface container
-          200: '#dde3ea', // Gemini hairline border / outline-variant
-          300: '#c4c7c5', // Material 3 outline
-          400: '#747775', // Material 3 muted icon / placeholder
-          500: '#5f6368', // Google secondary text
-          600: '#444746', // Material 3 on-surface-variant
-          700: '#2d3134', // Google medium-dark ink
-          800: '#1f1f1f', // Gemini primary on-surface ink
-          900: '#131314', // Gemini deep heading ink
-          950: '#0b0c0e',
+          50: '#F9FAFB',  // --bg-sub
+          100: '#F3F4F6', // --bg-chip
+          200: '#ECEEF2', // --line-soft
+          300: '#D1D5DB', // --line
+          400: '#6B7280', // --ink-3
+          500: '#6B7280', // --ink-3
+          600: '#4B5563', // --ink-2
+          700: '#374151',
+          800: '#111827', // --ink-1
+          900: '#111827', // --ink-1
+          950: '#181C24', // --code-bg
         },
+        // Primary Accent (Faded Cobalt)
         sky: {
-          50: '#edf2fc',  // Gemini soft blue tint
-          100: '#d3e3fd', // Gemini active pill container
-          200: '#a8c7fa', // Gemini blue border
-          300: '#7cacf8',
-          400: '#4c8df6',
-          500: '#1a73e8', // Google Blue
-          600: '#0b57d0', // Gemini Primary Blue CTA
-          700: '#0842a0', // Gemini Primary Blue hover
-          800: '#062e6f',
-          900: '#041e49', // Gemini on-secondary-container navy
-          950: '#02122c',
+          50: '#EDF2FF',  // --accent-wash
+          100: '#EDF2FF', // --accent-wash
+          200: '#D0DCFF', // --accent-line
+          300: '#BAC8FF',
+          400: '#748FFC',
+          500: '#3B5BDB', // --accent
+          600: '#3B5BDB', // --accent
+          700: '#2B4EC7', // --accent-hover
+          800: '#2B4EC7',
+          900: '#1E3A8A',
+          950: '#172554',
+        },
+        // Semantic Signal Washes
+        emerald: {
+          50: '#EBFBEE',  // --ok-bg
+          100: '#EBFBEE',
+          200: '#C7EFCF', // --ok-line
+          500: '#2B8A3E',
+          600: '#2B8A3E', // --ok-fg
+          700: '#2B8A3E',
+        },
+        amber: {
+          50: '#FFF9DB',  // --warn-bg
+          100: '#FFF9DB',
+          200: '#F3DF99', // --warn-line
+          500: '#8C5A00',
+          600: '#8C5A00', // --warn-fg
+          700: '#8C5A00',
+        },
+        rose: {
+          50: '#FFF5F5',  // --err-bg
+          100: '#FFF5F5',
+          200: '#FAD1D1', // --err-line
+          500: '#C92A2A',
+          600: '#C92A2A', // --err-fg
+          700: '#C92A2A',
+        },
+        purple: {
+          50: '#F3F0FF',  // --merged-bg
+          100: '#F3F0FF',
+          200: '#DFD5FF', // --merged-line
+          600: '#5F3DC4', // --merged-fg
+          700: '#5F3DC4',
         },
         canvas: {
-          app: '#ffffff',
-          subtle: '#f8fafd', // Gemini surface-low
+          app: '#FFFFFF',
+          bar: '#FCFCFD',
+          subtle: '#F9FAFB',
         },
         surface: {
-          card: '#ffffff',
-          hover: '#f0f4f9', // Gemini surface-container
+          card: '#FFFFFF',
+          hover: '#F9FAFB',
         },
         border: {
-          subtle: '#dde3ea',
-          strong: '#c4c7c5',
+          subtle: '#ECEEF2',
+          strong: '#D1D5DB',
         },
         brand: {
-          DEFAULT: '#0b57d0', // Gemini primary blue
-          hover: '#0842a0',
+          DEFAULT: '#3B5BDB',
+          hover: '#2B4EC7',
+          wash: '#EDF2FF',
+          line: '#D0DCFF',
         },
         status: {
-          backlog: { bg: '#f0f4f9', text: '#444746', border: '#dde3ea' },
-          todo: { bg: '#f0f4f9', text: '#1f1f1f', border: '#c4c7c5' },
-          progress: { bg: '#fef7e0', text: '#b06000', border: '#fde293' },
-          review: { bg: '#edf2fc', text: '#0b57d0', border: '#a8c7fa' },
-          completed: { bg: '#e6f4ea', text: '#137333', border: '#ceead6' },
-          cancelled: { bg: '#fce8e6', text: '#c5221f', border: '#fad2cf' },
+          backlog: { bg: '#F3F4F6', text: '#4B5563', border: '#ECEEF2' },
+          todo: { bg: '#F3F4F6', text: '#4B5563', border: '#D1D5DB' },
+          progress: { bg: '#EDF2FF', text: '#2B4EC7', border: '#D0DCFF' },
+          review: { bg: '#FFF9DB', text: '#8C5A00', border: '#F3DF99' },
+          completed: { bg: '#EBFBEE', text: '#2B8A3E', border: '#C7EFCF' },
+          cancelled: { bg: '#FFF5F5', text: '#C92A2A', border: '#FAD1D1' },
         },
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
-        mono: ['JetBrains Mono', 'monospace'],
+        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
+        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+      },
+      borderRadius: {
+        sm: '3px',
+        DEFAULT: '4px',
+        md: '4px',
+        lg: '6px',
+        xl: '6px',
       },
       boxShadow: {
-        card: '0 1px 2px 0 rgba(0, 0, 0, 0.03)',
+        card: 'none',
+        sm: 'none',
+        DEFAULT: 'none',
+        md: 'none',
+        lg: 'none',
+        xl: 'none',
       },
     },
   },

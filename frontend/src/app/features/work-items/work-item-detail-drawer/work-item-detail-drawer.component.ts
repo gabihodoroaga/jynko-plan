@@ -24,22 +24,23 @@ import { CopyButtonComponent } from '../../../shared/components/copy-button.comp
 import { WorkItemAttachmentsComponent } from '../work-item-attachments/work-item-attachments.component';
 import { WorkItemScionBarComponent } from '../work-item-scion/work-item-scion-bar.component';
 import { ScionSlashMenuComponent } from '../work-item-scion/scion-slash-menu.component';
+import { YokoIconComponent } from '../../../shared/icons/yoko-icon.component';
 
 const STATUS_DOT_COLORS: Record<WorkItemStatus, string> = {
-  BACKLOG: '#94a3b8',
-  TODO: '#64748b',
-  IN_PROGRESS: '#0284c7',
-  IN_REVIEW: '#d97706',
-  DONE: '#059669',
-  CANCELLED: '#e11d48',
+  BACKLOG: '#6B7280',
+  TODO: '#4B5563',
+  IN_PROGRESS: '#3B5BDB',
+  IN_REVIEW: '#8C5A00',
+  DONE: '#2B8A3E',
+  CANCELLED: '#C92A2A',
 };
 
 const PRIORITY_DOT_COLORS: Record<WorkItemPriority, string> = {
-  URGENT: '#e11d48',
-  HIGH: '#f97316',
-  MEDIUM: '#0284c7',
-  LOW: '#64748b',
-  NONE: '#cbd5e1',
+  URGENT: '#C92A2A',
+  HIGH: '#8C5A00',
+  MEDIUM: '#3B5BDB',
+  LOW: '#6B7280',
+  NONE: '#D1D5DB',
 };
 
 import {
@@ -59,18 +60,19 @@ import {
     WorkItemAttachmentsComponent,
     WorkItemScionBarComponent,
     ScionSlashMenuComponent,
+    YokoIconComponent,
   ],
   template: `
     @if (workItemService.selectedItem(); as item) {
-      <div class="fixed inset-0 z-40 flex justify-end bg-slate-900/20 backdrop-blur-[1px]" (click)="workItemService.closeItemDetail()">
+      <div class="fixed inset-0 z-40 flex justify-end bg-[#111827]/20" (click)="workItemService.closeItemDetail()">
         <aside
-          class="w-full max-w-2xl bg-white h-full border-l border-slate-200 flex flex-col shadow-xl overflow-hidden"
+          class="w-full max-w-2xl bg-white h-full border-l border-[#D1D5DB] flex flex-col overflow-hidden"
           (click)="onAsideClick($event)"
         >
-          <!-- Drawer Top Bar: Work Item Key + Status, Priority, Assignee, Cycle on the left; Full view & Close on the right -->
-          <div class="flex items-start justify-between gap-2 px-3.5 sm:px-5 py-2.5 sm:py-3 border-b border-slate-200 bg-slate-50 shrink-0">
+          <!-- Drawer Top Bar -->
+          <div class="flex items-start justify-between gap-2 px-3.5 sm:px-5 py-2.5 sm:py-3 border-b border-[#D1D5DB] bg-[#F9FAFB] shrink-0">
             <div class="flex-1 min-w-0 flex flex-wrap items-center gap-1.5">
-              <span class="font-mono text-xs font-semibold text-slate-500 px-2 py-0.5 rounded bg-white border border-slate-200 mr-0.5 shrink-0">
+              <span class="font-mono tabular-nums text-xs font-semibold text-[#4B5563] px-2 py-0.5 rounded-[3px] bg-white border border-[#D1D5DB] mr-0.5 shrink-0">
                 {{ item.key }}
               </span>
 
@@ -126,19 +128,19 @@ import {
                 type="button"
                 (click)="openFullPage(item)"
                 aria-label="Open work item full page"
-                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-[11px] font-medium text-slate-700 whitespace-nowrap shadow-sm"
+                class="inline-flex items-center gap-1.5 min-h-[30px] px-2.5 py-1 rounded-[4px] border border-[#D1D5DB] bg-white hover:bg-[#F3F4F6] text-xs font-medium text-[#111827] whitespace-nowrap transition-colors"
                 title="Open as full page"
               >
-                <span>⤢</span>
+                <app-yoko-icon name="external-link" [size]="16" class="text-[#4B5563]" />
                 <span>Full view</span>
               </button>
               <button
                 type="button"
                 (click)="workItemService.closeItemDetail()"
                 aria-label="Close work item drawer"
-                class="text-slate-400 hover:text-slate-700 p-1 rounded-md hover:bg-slate-200/60 text-xs shrink-0 inline-flex items-center justify-center h-7 w-7"
+                class="text-[#4B5563] hover:text-[#111827] p-1 rounded-[4px] hover:bg-[#F3F4F6] shrink-0 inline-flex items-center justify-center min-h-[30px] w-[30px] transition-colors"
               >
-                ✕
+                <app-yoko-icon name="cross" [size]="16" />
               </button>
             </div>
           </div>
@@ -208,7 +210,7 @@ import {
                       role="listbox"
                       aria-label="Start date options"
                       (click)="$event.stopPropagation()"
-                      class="fixed left-3 right-3 sm:absolute sm:left-0 sm:right-auto z-50 mt-1 sm:w-52 rounded-lg bg-white border border-slate-200 shadow-[0_8px_24px_rgba(15,23,42,0.10)] py-1.5 text-xs space-y-1"
+                      class="fixed left-3 right-3 sm:absolute sm:left-0 sm:right-auto z-50 mt-1 sm:w-52 rounded-[6px] bg-white border border-[#D1D5DB] py-1.5 text-xs space-y-1"
                     >
                       <button
                         type="button"
@@ -244,7 +246,7 @@ import {
                         </button>
                       }
                       <div class="px-2.5 pt-1.5 border-t border-slate-100">
-                        <label class="block text-[10px] font-semibold uppercase text-slate-400 mb-1">Custom date</label>
+                        <label class="block text-[11px] font-medium text-[#6B7280] mb-1">Custom date</label>
                         <input
                           type="date"
                           [ngModel]="formatDateInput(item.start_date)"
@@ -280,7 +282,7 @@ import {
                       role="listbox"
                       aria-label="Due date options"
                       (click)="$event.stopPropagation()"
-                      class="fixed left-3 right-3 sm:absolute sm:left-0 sm:right-auto z-50 mt-1 sm:w-52 rounded-lg bg-white border border-slate-200 shadow-[0_8px_24px_rgba(15,23,42,0.10)] py-1.5 text-xs space-y-1"
+                      class="fixed left-3 right-3 sm:absolute sm:left-0 sm:right-auto z-50 mt-1 sm:w-52 rounded-[6px] bg-white border border-[#D1D5DB] py-1.5 text-xs space-y-1"
                     >
                       <button
                         type="button"
@@ -324,7 +326,7 @@ import {
                         </button>
                       }
                       <div class="px-2.5 pt-1.5 border-t border-slate-100">
-                        <label class="block text-[10px] font-semibold uppercase text-slate-400 mb-1">Custom date</label>
+                        <label class="block text-[11px] font-medium text-[#6B7280] mb-1">Custom date</label>
                         <input
                           type="date"
                           [ngModel]="formatDateInput(item.due_date)"
@@ -392,7 +394,7 @@ import {
                         role="listbox"
                         aria-label="Work item labels options"
                         (click)="$event.stopPropagation()"
-                        class="fixed left-3 right-3 sm:absolute sm:left-0 sm:right-auto z-50 mt-1 sm:w-52 max-h-60 overflow-y-auto rounded-lg bg-white border border-slate-200 shadow-[0_8px_24px_rgba(15,23,42,0.10)] py-1 text-xs"
+                        class="fixed left-3 right-3 sm:absolute sm:left-0 sm:right-auto z-50 mt-1 sm:w-52 max-h-60 overflow-y-auto rounded-[6px] bg-white border border-[#D1D5DB] py-1 text-xs"
                       >
                         @for (lbl of projectService.labels(); track lbl.id) {
                           <button
@@ -433,7 +435,7 @@ import {
             <!-- 3. Description (Markdown) -->
             <div class="space-y-2">
               <div class="flex items-center justify-between">
-                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                <span class="text-xs font-medium text-[#6B7280]">
                   Description (Markdown)
                 </span>
                 <div class="flex items-center gap-3">
@@ -642,8 +644,8 @@ import {
                       <!-- Inline Markdown Editor for Existing Comment -->
                       <div class="space-y-2 pt-1 border-t border-slate-200">
                         <div class="flex items-center justify-between">
-                          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                            Edit Comment (Markdown)
+                          <span class="text-xs font-medium text-[#6B7280]">
+                            Edit comment (Markdown)
                           </span>
                           <button
                             type="button"
@@ -715,8 +717,8 @@ import {
               @if (projectService.canEdit()) {
                 <div class="space-y-2 pt-2 border-t border-slate-200">
                   <div class="flex items-center justify-between">
-                    <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                      New Comment (Markdown)
+                    <span class="text-xs font-medium text-[#6B7280]">
+                      New comment (Markdown)
                     </span>
                     <div class="flex items-center gap-3">
                       <input

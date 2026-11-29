@@ -28,7 +28,7 @@ import { ProjectService } from '../../core/services/project.service';
       /* Decorative separator kept out of the accessibility tree via empty alt text */
       .jynko-breadcrumb > ol > li + li::before {
         content: '/' / '';
-        color: #94a3b8;
+        color: #6B7280;
         font-weight: 400;
       }
     `,
@@ -42,9 +42,9 @@ import { ProjectService } from '../../core/services/project.service';
               [routerLink]="['/projects', proj.id]"
               [attr.aria-label]="'Open ' + proj.name + ' overview'"
               data-testid="page-project-link"
-              class="inline-flex items-center gap-1.5 font-medium text-slate-600 hover:text-sky-600 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 rounded transition-colors"
+              class="inline-flex items-center gap-1.5 font-medium text-[#4B5563] hover:text-[#2B4EC7] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3B5BDB] rounded-[3px] transition-colors"
             >
-              <span class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono text-[10px] font-semibold text-slate-600">
+              <span class="px-1.5 py-0.5 rounded-[3px] bg-[#F3F4F6] border border-[#ECEEF2] font-mono tabular-nums text-[11px] font-medium text-[#4B5563]">
                 {{ proj.key_prefix }}
               </span>
               <span>{{ proj.name }}</span>
@@ -54,7 +54,7 @@ import { ProjectService } from '../../core/services/project.service';
             <a
               [routerLink]="sectionRoute"
               aria-current="page"
-              class="font-semibold text-slate-900 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 rounded"
+              class="font-semibold text-[#111827] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3B5BDB] rounded-[3px]"
             >
               {{ sectionLabel }}
             </a>

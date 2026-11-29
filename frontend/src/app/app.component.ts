@@ -11,6 +11,7 @@ import { SettingsService } from './core/services/settings.service';
 import { PwaService } from './core/services/pwa.service';
 import { ModalComponent } from './shared/components/modal.component';
 import { DropdownComponent, DropdownOption } from './shared/components/dropdown.component';
+import { YokoIconComponent } from './shared/icons/yoko-icon.component';
 import {
   ALL_PRIORITIES,
   ALL_STATUSES,
@@ -30,6 +31,7 @@ import {
     RouterLinkActive,
     ModalComponent,
     DropdownComponent,
+    YokoIconComponent,
   ],
   template: `
     @if (authService.isSignedOut() || isSignedOutRoute()) {
@@ -38,7 +40,7 @@ import {
     <div
       data-testid="app-shell"
       [class.select-none]="isPullDragging()"
-      class="relative flex flex-col h-dvh w-full overflow-hidden bg-[#f0f4f9] text-slate-900"
+      class="relative flex flex-col h-dvh w-full overflow-hidden bg-[#FCFCFD] text-[#111827]"
     >
       @if (showPullIndicator()) {
         <div
@@ -46,25 +48,17 @@ import {
           [attr.data-pull-ready]="pullReady() || pwaService.refreshing()"
           role="status"
           aria-live="polite"
-          class="pointer-events-none fixed left-1/2 z-50 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-slate-200 shadow-[0_8px_24px_rgba(15,23,42,0.14)] text-xs font-medium text-slate-700 transition-opacity duration-150"
+          class="pointer-events-none fixed left-1/2 z-50 inline-flex items-center gap-2 px-3 py-1.5 rounded-[4px] bg-white border border-[#D1D5DB] text-xs font-medium text-[#4B5563] transition-opacity duration-150"
           [style.top.px]="8"
           [style.transform]="'translate(-50%, ' + pullIndicatorOffset() + 'px)'"
         >
-          <svg
-            class="w-3.5 h-3.5 text-sky-600 shrink-0"
+          <app-yoko-icon
+            name="refresh"
+            [size]="16"
+            class="text-[#2B4EC7] shrink-0"
             [class.animate-spin]="pwaService.refreshing()"
             [style.transform]="pwaService.refreshing() ? null : 'rotate(' + pullIconRotation() + 'deg)'"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
-            <path d="M21 3v6h-6" />
-          </svg>
+          />
           <span>
             {{
               pwaService.refreshing()
@@ -78,69 +72,51 @@ import {
       }
 
       <!-- Global Top Application Bar (Jynko App Icon on left, Search in center, User on right) -->
-      <header class="h-11 px-3 sm:px-3.5 bg-[#f0f4f9] flex items-center justify-between gap-2 sm:gap-4 shrink-0 select-none">
+      <header class="h-12 px-3 sm:px-4 bg-[#FCFCFD] border-b border-[#D1D5DB] flex items-center justify-between gap-2 sm:gap-4 shrink-0 select-none">
         <!-- Left: Mobile Hamburger + Simple Application Brand Icon (no dropdown caret) -->
-        <div class="flex items-center gap-1.5 md:min-w-[180px] shrink-0">
+        <div class="flex items-center gap-2 md:min-w-[180px] shrink-0">
           <button
             type="button"
             (click)="toggleMobileNavigation()"
             aria-label="Toggle mobile navigation"
             [attr.aria-expanded]="settingsService.isMobileMenuOpen()"
-            class="md:hidden w-8 h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-[#e1e9f4] transition-colors"
+            class="md:hidden min-h-[30px] w-[30px] rounded-[4px] flex items-center justify-center text-[#4B5563] hover:text-[#111827] hover:bg-[#F3F4F6] transition-colors"
             title="Toggle navigation menu"
           >
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-              @if (settingsService.isMobileMenuOpen()) {
-                <path d="M18 6 6 18M6 6l12 12" />
-              } @else {
-                <path d="M4 7h16M4 12h16M4 17h16" />
-              }
-            </svg>
+            @if (settingsService.isMobileMenuOpen()) {
+              <app-yoko-icon name="cross" [size]="16" />
+            } @else {
+              <app-yoko-icon name="bullet-list" [size]="16" />
+            }
           </button>
 
           <a
             routerLink="/home"
             (click)="activeRailSection.set('WORK'); settingsService.closeMobileMenu()"
-            class="inline-flex items-center gap-2 px-1.5 py-1 rounded-lg hover:bg-[#e1e9f4] transition-colors"
+            class="inline-flex items-center gap-2 px-1.5 py-1 rounded-[4px] hover:bg-[#F3F4F6] transition-colors"
             title="Jynko Home"
           >
-            <!-- Custom Jynko Geometric Prism / Gemini Spark Application Icon -->
             <span
-              class="w-6 h-6 rounded-lg text-white flex items-center justify-center shadow-sm"
-              style="background: linear-gradient(135deg, #1a73e8 0%, #6366f1 52%, #a855f7 100%)"
+              class="w-7 h-7 rounded-[4px] bg-[#EDF2FF] border border-[#D0DCFF] text-[#2B4EC7] flex items-center justify-center shrink-0"
             >
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M12 2.5 20.5 7.5v9L12 21.5 3.5 16.5v-9L12 2.5Z"
-                  stroke="currentColor"
-                  stroke-width="2.2"
-                  stroke-linejoin="round"
-                />
-                <path
-                  d="M12 7v10M7.5 9.5 12 12l4.5-2.5"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
+              <app-yoko-icon name="presentation-board" [size]="18" />
             </span>
-            <span class="text-[13px] font-bold tracking-tight text-slate-900">Jynko</span>
+            <span class="text-[14px] font-semibold tracking-[-0.025em] text-[#111827]">Jynko</span>
           </a>
 
           @if (authService.appMeta().env === 'dev' || authService.appMeta().env === 'stg') {
             <span
               data-testid="env-badge"
-              class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border text-[10px] font-semibold uppercase tracking-wide shrink-0"
+              class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[3px] border text-[11px] font-medium shrink-0"
               [ngClass]="
                 authService.appMeta().env === 'dev'
-                  ? 'bg-amber-50 border-amber-200 text-amber-800'
-                  : 'bg-sky-50 border-sky-200 text-sky-800'
+                  ? 'bg-[#FFF9DB] border-[#F3DF99] text-[#8C5A00]'
+                  : 'bg-[#EDF2FF] border-[#D0DCFF] text-[#2B4EC7]'
               "
             >
-              <span>{{ authService.appMeta().env }}</span>
+              <span>{{ authService.appMeta().env === 'dev' ? 'Dev' : 'Staging' }}</span>
               @if (authService.appMeta().build_sha) {
-                <span class="hidden lg:inline font-mono font-normal lowercase opacity-80">
+                <span class="hidden lg:inline font-mono tabular-nums font-normal opacity-80">
                   · {{ authService.appMeta().build_sha | slice:0:7 }}
                 </span>
               }
@@ -151,35 +127,30 @@ import {
         <!-- Center: Global Search Input -->
         <div class="flex-1 max-w-md">
           <div class="relative flex items-center">
-            <svg
-              class="w-3.5 h-3.5 text-slate-500 absolute left-3 pointer-events-none"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <circle cx="11" cy="11" r="7" />
-              <path d="m20 20-3.5-3.5" />
-            </svg>
+            <app-yoko-icon
+              name="search"
+              [size]="16"
+              class="text-[#4B5563] absolute left-2.5 pointer-events-none"
+            />
             <input
               type="search"
               [ngModel]="workItemService.filter().search"
               (ngModelChange)="workItemService.updateFilter({ search: $event })"
-              placeholder="Search"
-              class="w-full h-7 pl-8 pr-3 rounded-full bg-[#e3e9f2] hover:bg-[#dce3ee] focus:bg-white border border-transparent focus:border-[#a8c7fa] text-xs text-slate-800 placeholder-slate-500 focus:outline-none transition-colors"
+              placeholder="Search work items"
+              class="w-full min-h-[30px] pl-8 pr-3 py-1 rounded-[4px] bg-white border border-[#D1D5DB] hover:border-[#9CA3AF] focus:border-[#3B5BDB] text-[13px] text-[#111827] placeholder-[#6B7280] focus:outline-none transition-colors"
             />
           </div>
         </div>
 
-        <!-- Right: Offline Indicator + User Avatar & Account Popover Card (page-level refresh lives next to each page's primary action, PLAN-12) -->
+        <!-- Right: Offline Indicator + User Avatar & Account Popover Card -->
         <div class="relative flex items-center gap-1.5 sm:gap-2 shrink-0">
           @if (!pwaService.isOnline() && settingsService.generalSettings().pwaOfflineBanner) {
             <span
               data-testid="pwa-offline-badge"
-              class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-[11px] font-medium shrink-0"
+              class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[3px] bg-[#FFF9DB] border border-[#F3DF99] text-[#8C5A00] text-[11px] font-medium shrink-0"
               title="Network connection lost — reading from cached data where available"
             >
-              <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+              <span class="w-1.5 h-1.5 rounded-full bg-[#8C5A00]"></span>
               <span class="hidden sm:inline">Offline</span>
             </span>
           }
@@ -189,7 +160,7 @@ import {
             (click)="toggleUserMenu($event)"
             aria-label="Open user menu"
             [title]="authService.currentUser().name"
-            class="w-7 h-7 rounded-full text-white text-xs font-bold flex items-center justify-center overflow-hidden ring-2 ring-transparent hover:ring-slate-300 focus:outline-none focus:ring-sky-500 transition-all shadow-sm"
+            class="w-7 h-7 rounded-full text-white text-xs font-semibold flex items-center justify-center overflow-hidden border border-[#D1D5DB] focus:outline-none transition-colors"
             [style.backgroundColor]="authService.avatarColor()"
           >
             @if (authService.currentUser().avatar_url) {
@@ -210,16 +181,16 @@ import {
               (click)="isUserMenuOpen.set(false); isSwitchAccountOpen.set(false)"
             ></div>
 
-            <!-- Google-Style Account Card Dropdown -->
+            <!-- Account Card Dropdown -->
             <div
               data-testid="user-dropdown-card"
               (click)="$event.stopPropagation()"
-              class="absolute right-0 top-9 z-50 w-[calc(100vw-1.5rem)] max-w-80 rounded-2xl bg-white border border-slate-200 shadow-[0_12px_32px_rgba(15,23,42,0.14)] overflow-hidden"
+              class="absolute right-0 top-9 z-50 w-[calc(100vw-1.5rem)] max-w-80 rounded-[6px] bg-white border border-[#D1D5DB] overflow-hidden"
             >
               <!-- Upper Account Identity & Profile Action -->
-              <div class="p-5 flex items-start gap-4">
+              <div class="p-4 flex items-start gap-3.5">
                 <div
-                  class="w-16 h-16 rounded-full text-white text-2xl font-medium flex items-center justify-center shrink-0 overflow-hidden shadow-sm"
+                  class="w-12 h-12 rounded-full text-white text-lg font-semibold flex items-center justify-center shrink-0 overflow-hidden"
                   [style.backgroundColor]="authService.avatarColor()"
                 >
                   @if (authService.currentUser().avatar_url) {
@@ -234,10 +205,10 @@ import {
                 </div>
 
                 <div class="min-w-0 flex-1">
-                  <div class="text-sm font-semibold text-slate-900 truncate">
+                  <div class="text-sm font-semibold text-[#111827] truncate">
                     {{ authService.currentUser().name }}
                   </div>
-                  <div class="text-xs text-slate-500 truncate mt-0.5">
+                  <div class="text-xs text-[#6B7280] truncate mt-0.5">
                     {{ authService.currentUser().email }}
                   </div>
 
@@ -246,7 +217,7 @@ import {
                       type="button"
                       (click)="openProfilePage()"
                       aria-label="Open user profile"
-                      class="inline-flex items-center px-3.5 py-1.5 rounded-full bg-[#1a73e8] hover:bg-[#1557b0] text-white text-xs font-medium transition-colors shadow-sm"
+                      class="inline-flex items-center min-h-[30px] px-3 py-1 rounded-[4px] bg-[#3B5BDB] hover:bg-[#2B4EC7] text-white text-xs font-medium transition-colors"
                     >
                       Profile
                     </button>
@@ -256,11 +227,9 @@ import {
                       aria-label="Switch user account"
                       [attr.aria-expanded]="authService.isDevMode ? isSwitchAccountOpen() : null"
                       [attr.aria-controls]="authService.isDevMode ? 'user-dropdown-account-switcher' : null"
-                      class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-slate-300 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition-colors"
+                      class="inline-flex items-center gap-1.5 min-h-[30px] px-3 py-1 rounded-[4px] border border-[#D1D5DB] bg-white hover:bg-[#F9FAFB] text-xs font-medium text-[#111827] transition-colors"
                     >
-                      <svg class="w-3.5 h-3.5 text-slate-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M16 3l4 4-4 4M20 7H4M8 21l-4-4 4-4M4 17h16" stroke-linecap="round" stroke-linejoin="round" />
-                      </svg>
+                      <app-yoko-icon name="user" [size]="16" class="text-[#4B5563]" />
                       <span>Switch account</span>
                     </button>
                   </div>
@@ -271,11 +240,11 @@ import {
                 <div
                   id="user-dropdown-account-switcher"
                   data-testid="dev-account-switcher-list"
-                  class="border-t border-slate-200 bg-slate-50/70 px-3 py-2.5 space-y-1.5 max-h-60 overflow-y-auto"
+                  class="border-t border-[#ECEEF2] bg-[#F9FAFB] px-3 py-2.5 space-y-1.5 max-h-60 overflow-y-auto"
                 >
                   <div class="px-2 flex items-center justify-between">
-                    <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                      Other accounts (ENV=dev)
+                    <span class="text-[11px] font-medium text-[#6B7280]">
+                      Other accounts (dev)
                     </span>
                   </div>
                   @for (acc of otherSwitchableAccounts(); track acc.email) {
@@ -283,20 +252,20 @@ import {
                       type="button"
                       (click)="switchToDevAccount(acc)"
                       [attr.aria-label]="'Switch to account ' + acc.email"
-                      class="w-full px-2.5 py-2 rounded-xl flex items-center gap-2.5 text-left hover:bg-white border border-transparent hover:border-slate-200 transition-colors"
+                      class="w-full px-2.5 py-2 rounded-[4px] flex items-center gap-2.5 text-left hover:bg-white border border-transparent hover:border-[#ECEEF2] transition-colors"
                     >
                       <span
-                        class="w-7 h-7 rounded-full text-white text-xs font-bold flex items-center justify-center shrink-0"
-                        [style.backgroundColor]="acc.avatar_color || '#0284c7'"
+                        class="w-7 h-7 rounded-full text-white text-xs font-semibold flex items-center justify-center shrink-0"
+                        [style.backgroundColor]="acc.avatar_color || '#3B5BDB'"
                       >
                         {{ (acc.name || acc.email).charAt(0).toUpperCase() }}
                       </span>
                       <span class="min-w-0 flex-1">
-                        <span class="block text-xs font-medium text-slate-900 truncate">{{ acc.name }}</span>
-                        <span class="block text-[11px] text-slate-500 truncate">{{ acc.email }}</span>
+                        <span class="block text-xs font-medium text-[#111827] truncate">{{ acc.name }}</span>
+                        <span class="block text-[11px] text-[#6B7280] truncate">{{ acc.email }}</span>
                       </span>
                       @if (acc.badge) {
-                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-600 font-medium shrink-0">
+                        <span class="text-[11px] px-1.5 py-0.5 rounded-[3px] bg-[#F3F4F6] text-[#4B5563] font-medium shrink-0">
                           {{ acc.badge }}
                         </span>
                       }
@@ -306,10 +275,10 @@ import {
                     type="button"
                     (click)="openSignedOutChooser()"
                     aria-label="Use another account"
-                    class="w-full px-2.5 py-2 rounded-xl flex items-center gap-2.5 text-left text-xs font-medium text-sky-700 hover:bg-white border border-transparent hover:border-slate-200 transition-colors"
+                    class="w-full px-2.5 py-2 rounded-[4px] flex items-center gap-2.5 text-left text-xs font-medium text-[#2B4EC7] hover:bg-white border border-transparent hover:border-[#ECEEF2] transition-colors"
                   >
-                    <span class="w-7 h-7 rounded-full bg-sky-100 text-sky-700 flex items-center justify-center text-sm font-semibold shrink-0">
-                      +
+                    <span class="w-7 h-7 rounded-full bg-[#EDF2FF] text-[#2B4EC7] flex items-center justify-center shrink-0">
+                      <app-yoko-icon name="plus" [size]="16" />
                     </span>
                     <span>Use another account…</span>
                   </button>
@@ -317,17 +286,15 @@ import {
               }
 
               <!-- Bottom Action Bar: Install App (when in browser tab) + Sign out -->
-              <div class="px-5 py-3 border-t border-slate-200 bg-slate-50/50 flex items-center justify-between gap-2">
+              <div class="px-4 py-2.5 border-t border-[#ECEEF2] bg-[#F9FAFB] flex items-center justify-between gap-2">
                 @if (!pwaService.isStandalone() && settingsService.generalSettings().pwaShowInstallAction) {
                   <button
                     type="button"
                     (click)="installPwaFromMenu()"
                     aria-label="Install Jynko PWA"
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-sky-200 bg-sky-50 hover:bg-sky-100 text-xs font-medium text-sky-700 transition-colors"
+                    class="inline-flex items-center gap-1.5 min-h-[30px] px-3 py-1 rounded-[4px] border border-[#D0DCFF] bg-[#EDF2FF] hover:bg-[#D0DCFF]/60 text-xs font-medium text-[#2B4EC7] transition-colors"
                   >
-                    <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke-linecap="round" stroke-linejoin="round" />
-                    </svg>
+                    <app-yoko-icon name="external-link" [size]="16" />
                     <span>Install app</span>
                   </button>
                 } @else if (pwaService.isStandalone()) {
@@ -336,19 +303,9 @@ import {
                     (click)="refreshFromMenu()"
                     aria-label="Refresh Jynko app"
                     [disabled]="pwaService.refreshing()"
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-xs font-medium text-slate-700 disabled:opacity-60 transition-colors"
+                    class="inline-flex items-center gap-1.5 min-h-[30px] px-3 py-1 rounded-[4px] border border-[#D1D5DB] bg-white hover:bg-[#F3F4F6] text-xs font-medium text-[#111827] disabled:opacity-60 transition-colors"
                   >
-                    <svg
-                      class="w-3.5 h-3.5 shrink-0"
-                      [class.animate-spin]="pwaService.refreshing()"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                    >
-                      <path d="M21 12a9 9 0 1 1-2.64-6.36" stroke-linecap="round" stroke-linejoin="round" />
-                      <path d="M21 3v6h-6" stroke-linecap="round" stroke-linejoin="round" />
-                    </svg>
+                    <app-yoko-icon name="refresh" [size]="16" [class.animate-spin]="pwaService.refreshing()" />
                     <span>Refresh app</span>
                   </button>
                 } @else {
@@ -358,7 +315,7 @@ import {
                   type="button"
                   (click)="signOut()"
                   aria-label="Sign out"
-                  class="px-4 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-medium text-slate-700 transition-colors"
+                  class="min-h-[30px] px-3 py-1 rounded-[4px] border border-[#D1D5DB] bg-white hover:bg-[#F3F4F6] text-xs font-medium text-[#111827] transition-colors"
                 >
                   Sign out
                 </button>
@@ -382,109 +339,66 @@ import {
         <!-- Single-DOM Off-Canvas Navigation Wrapper on < md; Static Flex Row on >= md -->
         <div
           data-testid="app-navigation-drawer"
-          class="fixed inset-y-0 left-0 z-50 flex transition-transform duration-200 ease-out md:static md:z-auto md:translate-x-0 md:shadow-none shrink-0"
+          class="fixed inset-y-0 left-0 z-50 flex transition-transform duration-200 ease-out md:static md:z-auto md:translate-x-0 shrink-0"
           [ngClass]="
             settingsService.isMobileMenuOpen()
-              ? 'translate-x-0 shadow-2xl'
+              ? 'translate-x-0'
               : '-translate-x-full md:translate-x-0'
           "
         >
         <!-- 1. Left Icon Navigation Rail (w-[68px]) with ONLY 3 buttons: Work, Wiki, Settings -->
         <nav
           aria-label="Primary rail"
-          class="w-[68px] bg-[#f0f4f9] flex flex-col items-center pt-2 pb-4 shrink-0 select-none"
+          class="w-[68px] bg-[#FCFCFD] border-r border-[#D1D5DB] flex flex-col items-center pt-3 pb-4 shrink-0 select-none"
         >
-          <div class="flex flex-col items-center gap-3.5 w-full">
+          <div class="flex flex-col items-center gap-2.5 w-full px-1.5">
             <!-- Button 1: Work -->
             <a
               [routerLink]="['/projects', projectService.activeProjectId(), 'work-items']"
               (click)="activeRailSection.set('WORK'); sidebarCollapsed.set(false)"
-              class="group flex flex-col items-center gap-1 text-center cursor-pointer"
+              class="group w-full py-1.5 rounded-[4px] flex flex-col items-center gap-1 text-center cursor-pointer transition-colors"
+              [ngClass]="
+                activeRailSection() === 'WORK'
+                  ? 'bg-[#EDF2FF] text-[#2B4EC7]'
+                  : 'text-[#4B5563] hover:bg-[#F3F4F6] hover:text-[#111827]'
+              "
             >
-              <div
-                class="w-10 h-10 rounded-full flex items-center justify-center transition-colors"
-                [ngClass]="
-                  activeRailSection() === 'WORK'
-                    ? 'bg-[#d3e3fd] text-[#041e49]'
-                    : 'text-slate-700 group-hover:bg-[#e1e9f4]'
-                "
-              >
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
-                  <rect x="4" y="4" width="11" height="11" rx="2.5" fill="currentColor" />
-                  <rect
-                    x="9"
-                    y="9"
-                    width="11"
-                    height="11"
-                    rx="2.5"
-                    [attr.fill]="activeRailSection() === 'WORK' ? '#d3e3fd' : '#f0f4f9'"
-                    stroke="currentColor"
-                    stroke-width="2"
-                  />
-                </svg>
-              </div>
-              <span class="text-[11px] font-medium text-slate-800 leading-tight">Work</span>
+              <app-yoko-icon name="presentation-board" [size]="16" />
+              <span class="text-[11px] font-medium leading-tight">Work</span>
             </a>
 
             <!-- Button 2: Wiki -->
             <a
               routerLink="/wiki"
               (click)="activeRailSection.set('WIKI'); sidebarCollapsed.set(false)"
-              class="group flex flex-col items-center gap-1 text-center cursor-pointer"
+              class="group w-full py-1.5 rounded-[4px] flex flex-col items-center gap-1 text-center cursor-pointer transition-colors"
+              [ngClass]="
+                activeRailSection() === 'WIKI'
+                  ? 'bg-[#EDF2FF] text-[#2B4EC7]'
+                  : 'text-[#4B5563] hover:bg-[#F3F4F6] hover:text-[#111827]'
+              "
             >
-              <div
-                class="w-10 h-10 rounded-full flex items-center justify-center transition-colors"
-                [ngClass]="
-                  activeRailSection() === 'WIKI'
-                    ? 'bg-[#d3e3fd] text-[#041e49]'
-                    : 'text-slate-600 group-hover:bg-[#e1e9f4]'
-                "
-              >
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
-                  <path
-                    d="M10.586 3.586a2 2 0 0 1 2.828 0l7 7a2 2 0 0 1 0 2.828l-7 7a2 2 0 0 1-2.828 0l-7-7a2 2 0 0 1 0-2.828l7-7Z"
-                    fill="currentColor"
-                  />
-                  <circle cx="12" cy="12" r="3.2" [attr.fill]="activeRailSection() === 'WIKI' ? '#d3e3fd' : '#f0f4f9'" />
-                </svg>
-              </div>
-              <span class="text-[11px] font-medium text-slate-700 leading-tight">Wiki</span>
+              <app-yoko-icon name="book" [size]="16" />
+              <span class="text-[11px] font-medium leading-tight">Wiki</span>
             </a>
 
             <!-- Subtle Horizontal Divider -->
-            <div class="w-7 border-b border-slate-300/80 my-0.5"></div>
+            <div class="w-8 border-b border-[#ECEEF2] my-0.5"></div>
 
             <!-- Button 3: Settings -->
             <a
               routerLink="/settings"
               (click)="activeRailSection.set('SETTINGS'); sidebarCollapsed.set(false); settingsService.openGeneralSettings()"
               aria-label="Open Settings"
-              class="group flex flex-col items-center gap-1 text-center cursor-pointer"
+              class="group w-full py-1.5 rounded-[4px] flex flex-col items-center gap-1 text-center cursor-pointer transition-colors"
+              [ngClass]="
+                activeRailSection() === 'SETTINGS'
+                  ? 'bg-[#EDF2FF] text-[#2B4EC7]'
+                  : 'text-[#4B5563] hover:bg-[#F3F4F6] hover:text-[#111827]'
+              "
             >
-              <div
-                class="w-10 h-10 rounded-full flex items-center justify-center transition-colors"
-                [ngClass]="
-                  activeRailSection() === 'SETTINGS'
-                    ? 'bg-[#d3e3fd] text-[#041e49]'
-                    : 'text-slate-600 group-hover:bg-[#e1e9f4]'
-                "
-              >
-                <svg
-                  class="w-5 h-5"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.8"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <circle cx="12" cy="12" r="3" />
-                  <path
-                    d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"
-                  />
-                </svg>
-              </div>
-              <span class="text-[11px] font-medium text-slate-600 leading-tight">Settings</span>
+              <app-yoko-icon name="setting" [size]="16" />
+              <span class="text-[11px] font-medium leading-tight">Settings</span>
             </a>
           </div>
         </nav>
@@ -492,25 +406,22 @@ import {
         <!-- 2. Contextual Secondary Panel (w-64 / 256px): Switches between WORK panel and WIKI panel -->
         @if (!sidebarCollapsed()) {
           <aside
-            class="w-64 bg-[#f8fafd] border-r border-t border-slate-200/90 rounded-tl-2xl flex flex-col justify-between shrink-0 select-none overflow-hidden"
+            class="w-64 bg-[#F9FAFB] border-r border-[#D1D5DB] flex flex-col justify-between shrink-0 select-none overflow-hidden"
           >
             @if (activeRailSection() === 'WIKI') {
               <!-- ==================== SECTION 2: WIKI SECONDARY PANEL ==================== -->
               <div class="flex-1 overflow-y-auto px-3 pt-3.5 pb-4 space-y-3.5">
                 <!-- Panel Header: "Wiki" + collapse icon -->
                 <div class="flex items-center justify-between px-1">
-                  <span class="text-[15px] font-semibold text-slate-900 tracking-tight">Wiki</span>
+                  <span class="text-[14px] font-semibold text-[#111827] tracking-[-0.025em]">Wiki</span>
                   <button
                     type="button"
                     (click)="sidebarCollapsed.set(true)"
                     aria-label="Collapse secondary panel"
-                    class="p-1 rounded hover:bg-slate-100 text-slate-500 hover:text-slate-800"
+                    class="p-1 rounded-[4px] hover:bg-[#F3F4F6] text-[#4B5563] hover:text-[#111827] transition-colors"
                     title="Collapse Wiki panel"
                   >
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                      <rect x="3" y="4" width="18" height="16" rx="2.5" />
-                      <path d="M9 4v16" />
-                    </svg>
+                    <app-yoko-icon name="chevron-right" [size]="14" class="rotate-180" />
                   </button>
                 </div>
 
@@ -520,12 +431,9 @@ import {
                     <button
                       type="button"
                       (click)="isCreatePageOpen.set(true)"
-                      class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[13px] font-medium text-slate-800 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors"
+                      class="w-full min-h-[32px] flex items-center gap-2 px-2.5 py-1.5 rounded-[4px] border border-[#D1D5DB] bg-white hover:bg-[#F3F4F6] text-[13px] font-medium text-[#111827] transition-colors"
                     >
-                      <svg class="w-4 h-4 text-slate-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                        <path d="M6 3h9l5 5v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
-                        <path d="M12 11v6M9 14h6" />
-                      </svg>
+                      <app-yoko-icon name="plus" [size]="16" class="text-[#4B5563]" />
                       <span>New page</span>
                     </button>
                   </div>
@@ -536,60 +444,57 @@ import {
                   <button
                     type="button"
                     (click)="selectWikiHome()"
-                    class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-[13px] text-slate-700 hover:bg-slate-100 transition-colors text-left"
+                    class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-[4px] text-[13px] text-[#4B5563] hover:bg-[#F3F4F6] hover:text-[#111827] transition-colors text-left"
                   >
-                    <svg class="w-4 h-4 text-slate-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                      <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1v-9.5Z" />
-                    </svg>
+                    <app-yoko-icon name="inbox" [size]="16" />
                     <span>Home</span>
                   </button>
                 </div>
 
                 <!-- "Collections" Section with Nested Pages Tree per Collection -->
                 <div class="pt-1 space-y-1">
-                  <div class="flex items-center justify-between px-2 py-1">
+                  <div class="flex items-center justify-between px-1.5 py-1">
                     <button
                       type="button"
                       (click)="wikiCollectionsExpanded.set(!wikiCollectionsExpanded())"
-                      class="flex-1 flex items-center justify-between text-xs font-semibold text-slate-500 hover:text-slate-800"
+                      class="flex-1 flex items-center gap-1.5 text-xs font-medium text-[#6B7280] hover:text-[#111827] rounded-[3px] focus-visible:outline-offset-1"
                     >
+                      <app-yoko-icon
+                        name="chevron-right"
+                        [size]="14"
+                        class="transition-transform duration-150"
+                        [class.rotate-90]="wikiCollectionsExpanded()"
+                      />
                       <span>Collections</span>
-                      <svg
-                        class="w-3.5 h-3.5 transition-transform"
-                        [ngClass]="wikiCollectionsExpanded() ? '' : '-rotate-90'"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                      >
-                        <path d="m6 9 6 6 6-6" />
-                      </svg>
                     </button>
                   </div>
 
                   @if (wikiCollectionsExpanded()) {
-                    <div class="space-y-1.5">
+                    <div class="space-y-1">
                       @for (col of pageService.collections(); track col.id) {
                         <div class="space-y-0.5">
-                          <!-- Collection Row (e.g. 📖 General, 📖 hodo, 📖 cloud-infra) -->
+                          <!-- Collection Row -->
                           <div
-                            class="group flex items-center justify-between px-2 py-1.5 rounded-lg transition-colors"
+                            class="group flex items-center justify-between px-1.5 py-1 rounded-[4px] transition-colors"
                             [ngClass]="
                               pageService.activeCollectionId() === col.id
-                                ? 'bg-sky-50/80 text-sky-900'
-                                : 'hover:bg-slate-100'
+                                ? 'bg-[#EDF2FF] text-[#2B4EC7]'
+                                : 'text-[#4B5563] hover:bg-[#F3F4F6] hover:text-[#111827]'
                             "
                           >
                             <button
                               type="button"
                               (click)="selectAndToggleCollection(col.id)"
                               [attr.aria-label]="'Collection ' + col.name"
-                              class="flex-1 flex items-center gap-2 text-[13px] font-medium text-slate-800 text-left min-w-0"
+                              class="flex-1 flex items-center gap-1.5 text-[13px] font-medium text-left min-w-0 rounded-[3px] focus-visible:outline-offset-1"
                             >
-                              <svg class="w-4 h-4 text-slate-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                                <path d="M2 6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4a2 2 0 0 1-2-2V6Z" />
-                                <path d="M22 6a2 2 0 0 0-2-2h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6a2 2 0 0 0 2-2V6Z" />
-                              </svg>
+                              <app-yoko-icon
+                                name="chevron-right"
+                                [size]="14"
+                                class="transition-transform duration-150 shrink-0"
+                                [class.rotate-90]="isCollectionExpanded(col.id)"
+                              />
+                              <app-yoko-icon name="folder" [size]="16" class="shrink-0" />
                               <span class="truncate">{{ col.name }}</span>
                             </button>
 
@@ -597,56 +502,48 @@ import {
                               <button
                                 type="button"
                                 (click)="openNewPageInCollection(col.id)"
-                                class="p-0.5 rounded hover:bg-slate-200/70 text-slate-400 hover:text-slate-700"
+                                class="p-0.5 rounded-[3px] hover:bg-[#ECEEF2] text-[#4B5563] hover:text-[#111827]"
                                 title="New page in {{ col.name }}"
                               >
-                                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                                  <path d="M6 3h9l5 5v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
-                                  <path d="M12 11v6M9 14h6" />
-                                </svg>
+                                <app-yoko-icon name="plus" [size]="14" />
                               </button>
                             }
                           </div>
 
                           <!-- Nested Pages Tree inside this Collection -->
                           @if (isCollectionExpanded(col.id)) {
-                            <div class="ml-3.5 pl-2.5 border-l border-slate-200 space-y-0.5">
+                            <div class="ml-3.5 pl-2.5 border-l border-[#ECEEF2] space-y-0.5">
                               @for (node of pageService.getPagesTreeForCollection(col.id); track node.page.id) {
                                 <!-- Root Page in Collection -->
                                 <button
                                   type="button"
                                   (click)="selectWikiPage(node.page.id)"
-                                  class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[13px] transition-colors text-left"
+                                  class="w-full flex items-center gap-2 px-2 py-1.5 rounded-[4px] text-[13px] transition-colors text-left"
                                   [ngClass]="
                                     pageService.activePage()?.id === node.page.id
-                                      ? 'bg-[#d3e3fd] text-[#041e49] font-medium'
-                                      : 'text-slate-700 hover:bg-slate-100'
+                                      ? 'bg-[#EDF2FF] text-[#2B4EC7] font-medium'
+                                      : 'text-[#4B5563] hover:bg-[#F3F4F6] hover:text-[#111827]'
                                   "
                                 >
-                                  <svg class="w-3.5 h-3.5 text-slate-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                                    <path d="M6 3h9l5 5v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
-                                    <path d="M8 11h8M8 15h5" />
-                                  </svg>
+                                  <app-yoko-icon name="document" [size]="16" />
                                   <span class="truncate">{{ node.page.title }}</span>
                                 </button>
 
                                 <!-- Nested Child Sub-Pages -->
                                 @if (node.children.length > 0) {
-                                  <div class="ml-3.5 pl-2.5 border-l border-slate-200 space-y-0.5">
+                                  <div class="ml-3.5 pl-2.5 border-l border-[#ECEEF2] space-y-0.5">
                                     @for (child of node.children; track child.page.id) {
                                       <button
                                         type="button"
                                         (click)="selectWikiPage(child.page.id)"
-                                        class="w-full flex items-center gap-2 px-2 py-1 rounded-lg text-xs transition-colors text-left"
+                                        class="w-full flex items-center gap-2 px-2 py-1 rounded-[4px] text-xs transition-colors text-left"
                                         [ngClass]="
                                           pageService.activePage()?.id === child.page.id
-                                            ? 'bg-[#d3e3fd] text-[#041e49] font-medium'
-                                            : 'text-slate-600 hover:bg-slate-100'
+                                            ? 'bg-[#EDF2FF] text-[#2B4EC7] font-medium'
+                                            : 'text-[#4B5563] hover:bg-[#F3F4F6] hover:text-[#111827]'
                                         "
                                       >
-                                        <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                                          <path d="M6 3h9l5 5v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
-                                        </svg>
+                                        <app-yoko-icon name="document" [size]="16" />
                                         <span class="truncate">{{ child.page.title }}</span>
                                       </button>
                                     }
@@ -666,22 +563,18 @@ import {
                   <button
                     type="button"
                     (click)="wikiSharedExpanded.set(!wikiSharedExpanded())"
-                    class="w-full flex items-center justify-between px-2 py-1 text-xs font-semibold text-slate-500 hover:text-slate-800"
+                    class="w-full flex items-center gap-1.5 px-1.5 py-1 text-xs font-medium text-[#6B7280] hover:text-[#111827]"
                   >
+                    <app-yoko-icon
+                      name="chevron-right"
+                      [size]="14"
+                      class="transition-transform duration-150"
+                      [class.rotate-90]="wikiSharedExpanded()"
+                    />
                     <span>Shared</span>
-                    <svg
-                      class="w-3.5 h-3.5 transition-transform"
-                      [ngClass]="wikiSharedExpanded() ? '' : '-rotate-90'"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                    >
-                      <path d="m6 9 6 6 6-6" />
-                    </svg>
                   </button>
                   @if (wikiSharedExpanded()) {
-                    <div class="py-2 text-center text-xs text-slate-400">No shared pages</div>
+                    <div class="py-2 text-center text-xs text-[#6B7280]">No shared pages</div>
                   }
                 </div>
 
@@ -690,22 +583,18 @@ import {
                   <button
                     type="button"
                     (click)="wikiPrivateExpanded.set(!wikiPrivateExpanded())"
-                    class="w-full flex items-center justify-between px-2 py-1 text-xs font-semibold text-slate-500 hover:text-slate-800"
+                    class="w-full flex items-center gap-1.5 px-1.5 py-1 text-xs font-medium text-[#6B7280] hover:text-[#111827]"
                   >
+                    <app-yoko-icon
+                      name="chevron-right"
+                      [size]="14"
+                      class="transition-transform duration-150"
+                      [class.rotate-90]="wikiPrivateExpanded()"
+                    />
                     <span>Private</span>
-                    <svg
-                      class="w-3.5 h-3.5 transition-transform"
-                      [ngClass]="wikiPrivateExpanded() ? '' : '-rotate-90'"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                    >
-                      <path d="m6 9 6 6 6-6" />
-                    </svg>
                   </button>
                   @if (wikiPrivateExpanded()) {
-                    <div class="py-2 text-center text-xs text-slate-400">No private pages</div>
+                    <div class="py-2 text-center text-xs text-[#6B7280]">No private pages</div>
                   }
                 </div>
 
@@ -713,12 +602,10 @@ import {
                 <div class="pt-1">
                   <button
                     type="button"
-                    class="w-full flex items-center justify-between px-2 py-1 text-xs font-semibold text-slate-500 hover:text-slate-800"
+                    class="w-full flex items-center gap-1.5 px-1.5 py-1 text-xs font-medium text-[#6B7280] hover:text-[#111827]"
                   >
+                    <app-yoko-icon name="chevron-right" [size]="14" />
                     <span>Archives</span>
-                    <svg class="w-3.5 h-3.5 -rotate-90" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="m6 9 6 6 6-6" />
-                    </svg>
                   </button>
                 </div>
               </div>
@@ -727,65 +614,59 @@ import {
               <div class="flex-1 overflow-y-auto px-3 pt-3.5 pb-4 space-y-4">
                 <!-- Panel Header: "Settings" + collapse icon -->
                 <div class="flex items-center justify-between px-1">
-                  <span class="text-[15px] font-semibold text-slate-900 tracking-tight">Settings</span>
+                  <span class="text-[14px] font-semibold text-[#111827] tracking-[-0.025em]">Settings</span>
                   <button
                     type="button"
                     (click)="sidebarCollapsed.set(true)"
                     aria-label="Collapse secondary panel"
-                    class="p-1 rounded hover:bg-slate-100 text-slate-500 hover:text-slate-800"
+                    class="p-1 rounded-[4px] hover:bg-[#F3F4F6] text-[#4B5563] hover:text-[#111827] transition-colors"
                     title="Collapse Settings panel"
                   >
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                      <rect x="3" y="4" width="18" height="16" rx="2.5" />
-                      <path d="M9 4v16" />
-                    </svg>
+                    <app-yoko-icon name="chevron-right" [size]="14" class="rotate-180" />
                   </button>
                 </div>
 
                 <!-- General Application Settings Section -->
                 <div class="space-y-1">
-                  <div class="px-2 py-1 text-xs font-semibold text-slate-500">Application</div>
+                  <div class="px-2 py-1 text-xs font-medium text-[#6B7280]">Application</div>
                   <button
                     type="button"
                     (click)="openGeneralSettingsFromSidebar()"
                     aria-label="Open General App Settings"
-                    class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[13px] transition-colors text-left"
+                    class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-[4px] text-[13px] transition-colors text-left"
                     [ngClass]="
                       settingsService.activeScope() === 'GENERAL'
-                        ? 'bg-[#d3e3fd] text-[#041e49] font-medium'
-                        : 'text-slate-700 hover:bg-slate-100'
+                        ? 'bg-[#EDF2FF] text-[#2B4EC7] font-medium'
+                        : 'text-[#4B5563] hover:bg-[#F3F4F6] hover:text-[#111827]'
                     "
                   >
-                    <svg class="w-4 h-4 text-slate-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                      <circle cx="12" cy="12" r="3" />
-                      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
-                    </svg>
-                    <span>General Settings</span>
+                    <app-yoko-icon name="setting" [size]="16" />
+                    <span>General settings</span>
                   </button>
                 </div>
 
                 <!-- Per-Project Settings List -->
                 <div class="pt-1 space-y-1">
-                  <div class="px-2 py-1 text-xs font-semibold text-slate-500">Per-Project Settings</div>
+                  <div class="px-2 py-1 text-xs font-medium text-[#6B7280]">Project settings</div>
                   <div class="space-y-1">
                     @for (proj of projectService.projects(); track proj.id) {
                       <button
                         type="button"
                         (click)="openProjectSettingsFromSidebar(proj.id)"
                         [attr.aria-label]="'Open project settings for ' + proj.name"
-                        class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-[13px] transition-colors text-left"
+                        class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-[4px] text-[13px] transition-colors text-left"
                         [ngClass]="
                           settingsService.activeScope() === 'PROJECT' &&
                           projectService.activeProjectId() === proj.id
-                            ? 'bg-[#d3e3fd] text-[#041e49] font-medium'
-                            : 'text-slate-700 hover:bg-slate-100'
+                            ? 'bg-[#EDF2FF] text-[#2B4EC7] font-medium'
+                            : 'text-[#4B5563] hover:bg-[#F3F4F6] hover:text-[#111827]'
                         "
                       >
                         <span class="flex items-center gap-2 min-w-0">
-                          <span class="text-sm leading-none">👇</span>
+                          <app-yoko-icon name="folder" [size]="16" />
                           <span class="truncate">{{ proj.name }}</span>
                         </span>
-                        <span class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono text-[10px] text-slate-500">
+                        <span class="px-1.5 py-0.5 rounded-[3px] bg-[#F3F4F6] border border-[#ECEEF2] font-mono tabular-nums text-[11px] text-[#6B7280]">
                           {{ proj.key_prefix }}
                         </span>
                       </button>
@@ -795,35 +676,27 @@ import {
               </div>
             } @else {
               <!-- ==================== SECTION 1: WORK SECONDARY PANEL ==================== -->
-              <div class="flex-1 overflow-y-auto px-3 pt-3.5 pb-4 space-y-4">
+              <div class="flex-1 overflow-y-auto px-3 pt-3.5 pb-4 space-y-3.5">
                 <!-- Panel Header: "Work" + filter/collapse icons -->
                 <div class="flex items-center justify-between px-1">
-                  <span class="text-[15px] font-semibold text-slate-900 tracking-tight">Work</span>
-                  <div class="flex items-center gap-1.5 text-slate-500">
+                  <span class="text-[14px] font-semibold text-[#111827] tracking-[-0.025em]">Work</span>
+                  <div class="flex items-center gap-1 text-[#4B5563]">
                     <button
                       type="button"
                       (click)="workItemService.resetFilters()"
-                      class="p-1 rounded hover:bg-slate-100 hover:text-slate-800"
+                      class="p-1 rounded-[4px] hover:bg-[#F3F4F6] hover:text-[#111827] transition-colors"
                       title="Reset view filters"
                     >
-                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                        <path d="M4 6h16M4 12h16M4 18h16" />
-                        <circle cx="9" cy="6" r="2" fill="white" />
-                        <circle cx="15" cy="12" r="2" fill="white" />
-                        <circle cx="10" cy="18" r="2" fill="white" />
-                      </svg>
+                      <app-yoko-icon name="tune" [size]="16" />
                     </button>
                     <button
                       type="button"
                       (click)="sidebarCollapsed.set(true)"
                       aria-label="Collapse secondary panel"
-                      class="p-1 rounded hover:bg-slate-100 hover:text-slate-800"
+                      class="p-1 rounded-[4px] hover:bg-[#F3F4F6] hover:text-[#111827] transition-colors"
                       title="Collapse Work panel"
                     >
-                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                        <rect x="3" y="4" width="18" height="16" rx="2.5" />
-                        <path d="M9 4v16" />
-                      </svg>
+                      <app-yoko-icon name="chevron-right" [size]="14" class="rotate-180" />
                     </button>
                   </div>
                 </div>
@@ -835,173 +708,145 @@ import {
                       type="button"
                       data-testid="open-create-work-item-btn"
                       (click)="workItemService.isQuickCreateOpen.set(true)"
-                      class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[13px] font-medium text-slate-800 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors"
+                      class="w-full min-h-[32px] flex items-center gap-2 px-2.5 py-1.5 rounded-[4px] border border-[#D1D5DB] bg-white hover:bg-[#F3F4F6] text-[13px] font-medium text-[#111827] transition-colors"
                     >
-                      <svg class="w-4 h-4 text-slate-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                        <rect x="4" y="4" width="12" height="14" rx="2" />
-                        <path d="M8 2v2M16 14h6M19 11v6" />
-                      </svg>
+                      <app-yoko-icon name="plus" [size]="16" class="text-[#4B5563]" />
                       <span>New work item</span>
                     </button>
                   </div>
                 }
 
-                <!-- Top Personal Navigation Links: Home, My Work, Stickies (No Drafts) -->
+                <!-- Top Personal Navigation Links: Home, My Work, Stickies -->
                 <div class="space-y-0.5">
                   <a
                     routerLink="/home"
-                    routerLinkActive="bg-[#d3e3fd] text-[#041e49] font-medium"
-                    class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-[13px] text-slate-700 hover:bg-slate-100 transition-colors"
+                    routerLinkActive="bg-[#EDF2FF] text-[#2B4EC7] font-medium"
+                    class="flex items-center gap-2 px-2.5 py-1.5 rounded-[4px] text-[13px] text-[#4B5563] hover:bg-[#F3F4F6] hover:text-[#111827] transition-colors"
                   >
-                    <svg class="w-4 h-4 text-slate-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                      <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1v-9.5Z" />
-                    </svg>
+                    <app-yoko-icon name="inbox" [size]="16" />
                     <span>Home</span>
                   </a>
 
                   <a
                     routerLink="/my-work"
-                    routerLinkActive="bg-[#d3e3fd] text-[#041e49] font-medium"
-                    class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-[13px] text-slate-700 hover:bg-slate-100 transition-colors"
+                    routerLinkActive="bg-[#EDF2FF] text-[#2B4EC7] font-medium"
+                    class="flex items-center gap-2 px-2.5 py-1.5 rounded-[4px] text-[13px] text-[#4B5563] hover:bg-[#F3F4F6] hover:text-[#111827] transition-colors"
                   >
-                    <svg class="w-4 h-4 text-slate-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                      <circle cx="10" cy="8" r="4" />
-                      <path d="M3 20c0-3.5 3.1-6 7-6M18 14v6M15 17h6" />
-                    </svg>
+                    <app-yoko-icon name="user" [size]="16" />
                     <span>My Work</span>
                   </a>
 
                   <a
                     routerLink="/stickies"
-                    routerLinkActive="bg-[#d3e3fd] text-[#041e49] font-medium"
-                    class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-[13px] text-slate-700 hover:bg-slate-100 transition-colors"
+                    routerLinkActive="bg-[#EDF2FF] text-[#2B4EC7] font-medium"
+                    class="flex items-center gap-2 px-2.5 py-1.5 rounded-[4px] text-[13px] text-[#4B5563] hover:bg-[#F3F4F6] hover:text-[#111827] transition-colors"
                   >
-                    <svg class="w-4 h-4 text-slate-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                      <path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10l-5 5H6a2 2 0 0 1-2-2V5Z" />
-                      <path d="M14 19v-4a1 1 0 0 1 1-1h4" />
-                    </svg>
+                    <app-yoko-icon name="tag" [size]="16" />
                     <span>Stickies</span>
                   </a>
                 </div>
 
                 <!-- Projects Tree Section with "+" Button at the Root of the Projects List -->
-                <div class="pt-2 space-y-1">
-                  <div class="flex items-center justify-between px-2 py-1">
+                <div class="pt-1 space-y-1">
+                  <div class="flex items-center justify-between px-1.5 py-1">
                     <button
                       type="button"
                       (click)="projectsTreeExpanded.set(!projectsTreeExpanded())"
-                      class="flex-1 flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800 text-left"
+                      class="flex-1 flex items-center gap-1.5 text-xs font-medium text-[#6B7280] hover:text-[#111827] text-left rounded-[3px] focus-visible:outline-offset-1"
                     >
+                      <app-yoko-icon
+                        name="chevron-right"
+                        [size]="14"
+                        class="transition-transform duration-150"
+                        [class.rotate-90]="projectsTreeExpanded()"
+                      />
                       <span>Projects</span>
-                      <svg
-                        class="w-3.5 h-3.5 transition-transform"
-                        [ngClass]="projectsTreeExpanded() ? '' : '-rotate-90'"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                      >
-                        <path d="m6 9 6 6 6-6" />
-                      </svg>
                     </button>
 
                     <button
                       type="button"
                       (click)="projectService.openCreateProjectModal()"
-                      class="p-1 rounded hover:bg-slate-100 text-slate-500 hover:text-slate-800 transition-colors"
+                      class="p-1 rounded-[4px] hover:bg-[#F3F4F6] text-[#4B5563] hover:text-[#111827] transition-colors"
                       title="Create new project"
                       aria-label="Create new project"
                     >
-                      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                        <path d="M12 5v14M5 12h14" />
-                      </svg>
+                      <app-yoko-icon name="plus" [size]="14" />
                     </button>
                   </div>
 
                   @if (projectsTreeExpanded()) {
-                    <div class="space-y-2">
+                    <div class="space-y-1.5">
                       @for (proj of projectService.projects(); track proj.id) {
-                        <div class="space-y-1">
-                          <!-- Project Node Header (e.g. 👇 hodo) -->
+                        <div class="space-y-0.5">
+                          <!-- Project Node Header -->
                           <button
                             type="button"
                             (click)="selectAndToggleProject(proj.id)"
-                            class="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-[13px] font-medium text-slate-800 hover:bg-slate-100 text-left"
+                            class="w-full flex items-center gap-1.5 px-1.5 py-1.5 rounded-[4px] text-[13px] font-medium text-[#111827] hover:bg-[#F3F4F6] text-left transition-colors focus-visible:outline-offset-1"
                           >
-                            <span class="text-sm leading-none">👇</span>
+                            <app-yoko-icon
+                              name="chevron-right"
+                              [size]="14"
+                              class="text-[#4B5563] transition-transform duration-150 shrink-0"
+                              [class.rotate-90]="isProjectExpanded(proj.id)"
+                            />
+                            <app-yoko-icon name="folder" [size]="16" class="text-[#4B5563] shrink-0" />
                             <span class="truncate">{{ proj.name }}</span>
                           </button>
 
                           <!-- Indented Project Child Links: Overview, Work items, Cycles, Epics, Modules, Pages -->
                           @if (isProjectExpanded(proj.id)) {
-                            <div class="ml-4 pl-3 border-l border-slate-200 space-y-0.5">
+                            <div class="ml-3.5 pl-2.5 border-l border-[#ECEEF2] space-y-0.5">
                               <a
                                 [routerLink]="['/projects', proj.id]"
-                                routerLinkActive="bg-[#d3e3fd] text-[#041e49] font-medium"
+                                routerLinkActive="bg-[#EDF2FF] text-[#2B4EC7] font-medium"
                                 [routerLinkActiveOptions]="{ exact: true }"
                                 (click)="selectProjectOnly(proj.id)"
                                 [attr.aria-label]="'Open ' + proj.name + ' overview'"
-                                class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-[13px] text-slate-700 hover:bg-slate-100 transition-colors"
+                                class="flex items-center gap-2 px-2 py-1.5 rounded-[4px] text-[13px] text-[#4B5563] hover:bg-[#F3F4F6] hover:text-[#111827] transition-colors"
                               >
-                                <svg class="w-4 h-4 text-slate-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                                  <rect x="3" y="4" width="18" height="16" rx="2" />
-                                  <path d="m7 14 3-3 3 2 4-4" />
-                                </svg>
+                                <app-yoko-icon name="inbox" [size]="16" />
                                 <span>Overview</span>
                               </a>
 
                               <a
                                 [routerLink]="['/projects', proj.id, 'work-items']"
-                                routerLinkActive="bg-[#d3e3fd] text-[#041e49] font-medium"
+                                routerLinkActive="bg-[#EDF2FF] text-[#2B4EC7] font-medium"
                                 (click)="selectProjectOnly(proj.id); workItemService.resetFilters()"
                                 [attr.aria-label]="'Open ' + proj.name + ' work items'"
-                                class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-[13px] text-slate-700 hover:bg-slate-100 transition-colors"
+                                class="flex items-center gap-2 px-2 py-1.5 rounded-[4px] text-[13px] text-[#4B5563] hover:bg-[#F3F4F6] hover:text-[#111827] transition-colors"
                               >
-                                <svg class="w-4 h-4 text-slate-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                                  <rect x="4" y="5" width="11" height="13" rx="2" />
-                                  <path d="M9 3h9a2 2 0 0 1 2 2v11" />
-                                </svg>
+                                <app-yoko-icon name="bullet-list" [size]="16" />
                                 <span>Work items</span>
                               </a>
 
                               <a
                                 [routerLink]="['/projects', proj.id, 'cycles']"
-                                routerLinkActive="bg-[#d3e3fd] text-[#041e49] font-medium"
+                                routerLinkActive="bg-[#EDF2FF] text-[#2B4EC7] font-medium"
                                 (click)="selectProjectOnly(proj.id)"
-                                class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-[13px] text-slate-700 hover:bg-slate-100 transition-colors"
+                                class="flex items-center gap-2 px-2 py-1.5 rounded-[4px] text-[13px] text-[#4B5563] hover:bg-[#F3F4F6] hover:text-[#111827] transition-colors"
                               >
-                                <svg class="w-4 h-4 text-slate-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                                  <circle cx="12" cy="12" r="8" />
-                                  <path d="M12 4a8 8 0 0 1 0 16V4Z" fill="currentColor" />
-                                </svg>
+                                <app-yoko-icon name="calendar" [size]="16" />
                                 <span>Cycles</span>
                               </a>
 
                               <a
                                 [routerLink]="['/projects', proj.id, 'epics']"
-                                routerLinkActive="bg-[#d3e3fd] text-[#041e49] font-medium"
+                                routerLinkActive="bg-[#EDF2FF] text-[#2B4EC7] font-medium"
                                 (click)="selectProjectOnly(proj.id)"
-                                class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-[13px] text-slate-700 hover:bg-slate-100 transition-colors"
+                                class="flex items-center gap-2 px-2 py-1.5 rounded-[4px] text-[13px] text-[#4B5563] hover:bg-[#F3F4F6] hover:text-[#111827] transition-colors"
                               >
-                                <svg class="w-4 h-4 text-slate-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                                  <path d="M5 4v16M5 4h12l-2.5 4.5L17 13H5" />
-                                </svg>
+                                <app-yoko-icon name="path" [size]="16" />
                                 <span>Epics</span>
                               </a>
 
                               <a
                                 [routerLink]="['/projects', proj.id, 'modules']"
-                                routerLinkActive="bg-[#d3e3fd] text-[#041e49] font-medium"
+                                routerLinkActive="bg-[#EDF2FF] text-[#2B4EC7] font-medium"
                                 (click)="selectProjectOnly(proj.id)"
-                                class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-[13px] text-slate-700 hover:bg-slate-100 transition-colors"
+                                class="flex items-center gap-2 px-2 py-1.5 rounded-[4px] text-[13px] text-[#4B5563] hover:bg-[#F3F4F6] hover:text-[#111827] transition-colors"
                               >
-                                <svg class="w-4 h-4 text-slate-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                                  <rect x="4" y="4" width="16" height="16" rx="3" />
-                                  <circle cx="9" cy="9" r="1.2" fill="currentColor" />
-                                  <circle cx="15" cy="9" r="1.2" fill="currentColor" />
-                                  <circle cx="9" cy="15" r="1.2" fill="currentColor" />
-                                  <circle cx="15" cy="15" r="1.2" fill="currentColor" />
-                                </svg>
+                                <app-yoko-icon name="folder" [size]="16" />
                                 <span>Modules</span>
                               </a>
 
@@ -1009,12 +854,9 @@ import {
                                 routerLink="/wiki"
                                 (click)="openProjectPagesInWiki(proj)"
                                 [attr.aria-label]="'Open ' + proj.name + ' pages in Wiki'"
-                                class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-[13px] text-slate-700 hover:bg-slate-100 transition-colors"
+                                class="flex items-center gap-2 px-2 py-1.5 rounded-[4px] text-[13px] text-[#4B5563] hover:bg-[#F3F4F6] hover:text-[#111827] transition-colors"
                               >
-                                <svg class="w-4 h-4 text-slate-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                                  <path d="M6 3h9l5 5v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
-                                  <path d="M8 11h8M8 15h6" />
-                                </svg>
+                                <app-yoko-icon name="document" [size]="16" />
                                 <span>Pages</span>
                               </a>
                             </div>
@@ -1030,30 +872,26 @@ import {
         } @else {
           <!-- Collapsed Secondary Panel Strip with Expand Button -->
           <aside
-            class="w-11 bg-[#f8fafd] border-r border-t border-slate-200/90 rounded-tl-2xl flex flex-col items-center pt-3.5 pb-4 shrink-0 select-none"
+            class="w-11 bg-[#F9FAFB] border-r border-[#D1D5DB] flex flex-col items-center pt-3.5 pb-4 shrink-0 select-none"
           >
             <button
               type="button"
               (click)="sidebarCollapsed.set(false)"
               aria-label="Expand secondary panel"
               title="Expand panel"
-              class="p-1.5 rounded-md hover:bg-slate-100 text-slate-500 hover:text-slate-900 transition-colors"
+              class="p-1.5 rounded-[4px] hover:bg-[#F3F4F6] text-[#4B5563] hover:text-[#111827] transition-colors"
             >
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                <rect x="3" y="4" width="18" height="16" rx="2.5" />
-                <path d="M9 4v16" />
-                <path d="m13 9 3 3-3 3" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
+              <app-yoko-icon name="chevron-right" [size]="14" />
             </button>
           </aside>
         }
         </div>
 
         <!-- 3. Right Main Workspace Column -->
-        <div class="flex-1 flex flex-col min-w-0 overflow-hidden bg-white border-t border-slate-200/90">
+        <div class="flex-1 flex flex-col min-w-0 overflow-hidden bg-white">
           <div class="flex-1 flex overflow-hidden">
             <main
-              class="flex-1 w-full overflow-auto"
+              class="flex-1 w-full overflow-auto bg-white"
               [style.--project-bg]="settingsService.activeProjectBackground().canvas"
               [attr.data-project-bg]="settingsService.activeProjectBackground().key"
             >
@@ -1072,7 +910,7 @@ import {
       >
         <form (ngSubmit)="submitQuickCreate()" class="space-y-3.5">
           <div>
-            <label for="quick-create-title" class="block text-xs font-medium text-slate-700 mb-1">Title</label>
+            <label for="quick-create-title" class="block text-xs font-medium text-[#111827] mb-1">Title</label>
             <input
               id="quick-create-title"
               type="text"
@@ -1080,12 +918,12 @@ import {
               [(ngModel)]="newTitle"
               required
               placeholder="e.g., Implement Firestore atomic sequence counter"
-              class="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-md focus:outline-none focus:border-slate-300"
+              class="jynko-input"
             />
           </div>
 
           <div>
-            <label for="quick-create-description" class="block text-xs font-medium text-slate-700 mb-1">Description (Markdown)</label>
+            <label for="quick-create-description" class="block text-xs font-medium text-[#111827] mb-1">Description (Markdown)</label>
             <div
               class="growable-textarea text-xs font-mono leading-relaxed"
               [attr.data-replicated-value]="newDescription || ''"
@@ -1096,14 +934,14 @@ import {
                 [(ngModel)]="newDescription"
                 (input)="syncGrowableTextarea($event)"
                 placeholder="Describe acceptance criteria and technical details..."
-                class="auto-grow-description w-full min-h-[160px] max-h-[200vh] px-3 py-2 text-xs font-mono leading-relaxed border border-slate-200 rounded-md focus:outline-none focus:border-slate-300 resize-y"
+                class="auto-grow-description w-full min-h-[160px] max-h-[200vh] px-3 py-2 text-xs font-mono leading-relaxed bg-white text-[#111827] border border-[#D1D5DB] rounded-[4px] focus:outline-none focus:border-[#3B5BDB] resize-y"
               ></textarea>
             </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
-              <span class="block text-[11px] font-medium text-slate-600 mb-1">Status</span>
+              <span class="block text-[11px] font-medium text-[#4B5563] mb-1">Status</span>
               <app-dropdown
                 [options]="statusOptions"
                 [value]="newStatus"
@@ -1114,7 +952,7 @@ import {
             </div>
 
             <div>
-              <span class="block text-[11px] font-medium text-slate-600 mb-1">Priority</span>
+              <span class="block text-[11px] font-medium text-[#4B5563] mb-1">Priority</span>
               <app-dropdown
                 [options]="priorityOptions"
                 [value]="newPriority"
@@ -1125,7 +963,7 @@ import {
             </div>
 
             <div>
-              <span class="block text-[11px] font-medium text-slate-600 mb-1">Cycle</span>
+              <span class="block text-[11px] font-medium text-[#4B5563] mb-1">Cycle</span>
               <app-dropdown
                 [options]="cycleOptions()"
                 [value]="newCycleId"
@@ -1137,14 +975,14 @@ import {
             </div>
 
             <div>
-              <label for="quick-create-estimate" class="block text-[11px] font-medium text-slate-600 mb-1">Estimate (pts)</label>
+              <label for="quick-create-estimate" class="block text-[11px] font-medium text-[#4B5563] mb-1">Estimate (pts)</label>
               <input
                 id="quick-create-estimate"
                 type="number"
                 name="estimate"
                 [(ngModel)]="newEstimate"
                 min="0"
-                class="w-full text-xs border border-slate-200 rounded-md px-2.5 py-1.5 focus:outline-none focus:border-slate-300"
+                class="jynko-input font-mono tabular-nums"
               />
             </div>
           </div>
@@ -1152,14 +990,14 @@ import {
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
               <div class="flex items-center justify-between mb-1">
-                <label for="quick-create-start-date" class="block text-[11px] font-medium text-slate-600">
-                  Start Date <span class="font-normal text-slate-400">(optional)</span>
+                <label for="quick-create-start-date" class="block text-[11px] font-medium text-[#4B5563]">
+                  Start date <span class="font-normal text-[#6B7280]">(optional)</span>
                 </label>
                 @if (newStartDate) {
                   <button
                     type="button"
                     (click)="newStartDate = ''"
-                    class="text-[10px] text-slate-400 hover:text-slate-600"
+                    class="text-[11px] text-[#6B7280] hover:text-[#111827]"
                   >
                     Clear
                   </button>
@@ -1170,19 +1008,19 @@ import {
                 type="date"
                 name="startDate"
                 [(ngModel)]="newStartDate"
-                class="w-full text-xs border border-slate-200 rounded-md px-2.5 py-1.5 focus:outline-none focus:border-slate-300"
+                class="jynko-input font-mono tabular-nums"
               />
             </div>
             <div>
               <div class="flex items-center justify-between mb-1">
-                <label for="quick-create-due-date" class="block text-[11px] font-medium text-slate-600">
-                  Due Date <span class="font-normal text-slate-400">(optional)</span>
+                <label for="quick-create-due-date" class="block text-[11px] font-medium text-[#4B5563]">
+                  Due date <span class="font-normal text-[#6B7280]">(optional)</span>
                 </label>
                 @if (newDueDate) {
                   <button
                     type="button"
                     (click)="newDueDate = ''"
-                    class="text-[10px] text-slate-400 hover:text-slate-600"
+                    class="text-[11px] text-[#6B7280] hover:text-[#111827]"
                   >
                     Clear
                   </button>
@@ -1193,22 +1031,22 @@ import {
                 type="date"
                 name="dueDate"
                 [(ngModel)]="newDueDate"
-                class="w-full text-xs border border-slate-200 rounded-md px-2.5 py-1.5 focus:outline-none focus:border-slate-300"
+                class="jynko-input font-mono tabular-nums"
               />
             </div>
           </div>
 
-          <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
+          <div class="flex justify-end gap-2 pt-3 border-t border-[#ECEEF2]">
             <button
               type="button"
               (click)="workItemService.isQuickCreateOpen.set(false)"
-              class="px-3 py-1.5 rounded-md border border-slate-200 text-xs text-slate-600 hover:bg-slate-100"
+              class="jynko-btn-outline jynko-btn-compact"
             >
               Cancel
             </button>
             <button
               type="submit"
-              class="px-3 py-1.5 rounded-md bg-sky-600 hover:bg-sky-700 text-white text-xs font-medium"
+              class="jynko-btn-primary jynko-btn-compact"
             >
               Create work item
             </button>
@@ -1216,27 +1054,27 @@ import {
         </form>
       </app-modal>
 
-      <!-- Global Quick Create Wiki Page Modal (triggered from Wiki panel "+ New page") -->
+      <!-- Global Quick Create Wiki Page Modal -->
       <app-modal
         [isOpen]="isCreatePageOpen()"
-        title="Create New Wiki Page"
+        title="Create wiki page"
         (closed)="isCreatePageOpen.set(false)"
       >
         <form (ngSubmit)="submitCreateWikiPage()" class="space-y-3">
           <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1">Page Title</label>
+            <label class="block text-xs font-medium text-[#111827] mb-1">Page title</label>
             <input
               type="text"
               name="pageTitle"
               [(ngModel)]="newPageTitle"
               required
               placeholder="e.g., Q4 Architecture RFC"
-              class="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-md focus:outline-none focus:border-slate-300"
+              class="jynko-input"
             />
           </div>
 
           <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1">Collection</label>
+            <label class="block text-xs font-medium text-[#111827] mb-1">Collection</label>
             <app-dropdown
               [options]="collectionOptions()"
               [value]="newPageCollectionId"
@@ -1245,33 +1083,33 @@ import {
             ></app-dropdown>
           </div>
 
-          <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
+          <div class="flex justify-end gap-2 pt-3 border-t border-[#ECEEF2]">
             <button
               type="button"
               (click)="isCreatePageOpen.set(false)"
-              class="px-3 py-1.5 rounded-md border border-slate-200 text-xs text-slate-600 hover:bg-slate-100"
+              class="jynko-btn-outline jynko-btn-compact"
             >
               Cancel
             </button>
             <button
               type="submit"
-              class="px-3 py-1.5 rounded-md bg-sky-600 hover:bg-sky-700 text-white text-xs font-medium"
+              class="jynko-btn-primary jynko-btn-compact"
             >
-              Create Page
+              Create page
             </button>
           </div>
         </form>
       </app-modal>
 
-      <!-- Global Create / Edit Project Modal (triggered from "+" button at root of Projects list in left panel or "Edit" button in Project Overview) -->
+      <!-- Global Create / Edit Project Modal -->
       <app-modal
         [isOpen]="projectService.isProjectModalOpen()"
-        [title]="projectService.editingProject() ? 'Edit Project' : 'Create New Project'"
+        [title]="projectService.editingProject() ? 'Edit project' : 'Create new project'"
         (closed)="projectService.closeProjectModal()"
       >
         <form (ngSubmit)="submitCreateProject()" class="space-y-3">
           <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1">Project Name</label>
+            <label class="block text-xs font-medium text-[#111827] mb-1">Project name</label>
             <input
               type="text"
               name="projName"
@@ -1279,12 +1117,12 @@ import {
               required
               aria-label="New project name"
               placeholder="e.g., mobile-sdk"
-              class="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-md focus:outline-none focus:border-slate-300"
+              class="jynko-input"
             />
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1">
-              Key Prefix (2-10 uppercase chars)
+            <label class="block text-xs font-medium text-[#111827] mb-1">
+              Key prefix (2-10 uppercase chars)
             </label>
             <input
               type="text"
@@ -1293,58 +1131,58 @@ import {
               required
               aria-label="New project key prefix"
               placeholder="e.g., MSDK"
-              class="w-full px-3 py-1.5 text-xs font-mono uppercase border border-slate-200 rounded-md focus:outline-none focus:border-slate-300"
+              class="jynko-input font-mono uppercase"
             />
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1">Description</label>
+            <label class="block text-xs font-medium text-[#111827] mb-1">Description</label>
             <textarea
               rows="2"
               name="projDesc"
               [(ngModel)]="newProjectDesc"
               aria-label="New project description"
-              class="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-md focus:outline-none focus:border-slate-300"
+              class="jynko-input resize-y"
             ></textarea>
           </div>
-          <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
+          <div class="flex justify-end gap-2 pt-3 border-t border-[#ECEEF2]">
             <button
               type="button"
               (click)="projectService.closeProjectModal()"
-              class="px-3 py-1.5 rounded-md border border-slate-200 text-xs text-slate-600 hover:bg-slate-100"
+              class="jynko-btn-outline jynko-btn-compact"
             >
               Cancel
             </button>
             <button
               type="submit"
               aria-label="Submit create project"
-              class="px-3 py-1.5 rounded-md bg-sky-600 hover:bg-sky-700 text-white text-xs font-medium"
+              class="jynko-btn-primary jynko-btn-compact"
             >
-              {{ projectService.editingProject() ? 'Save Changes' : 'Create Project' }}
+              {{ projectService.editingProject() ? 'Save changes' : 'Create project' }}
             </button>
           </div>
         </form>
       </app-modal>
 
-      <!-- Non-Intrusive Top-Layer PWA Update Toast (popover="manual" with explicit Close & Reload) -->
+      <!-- Non-Intrusive Top-Layer PWA Update Toast -->
       <div
         #pwaToastEl
         id="pwa-update-toast"
         [attr.popover]="'manual'"
         role="status"
         aria-live="polite"
-        class="pwa-toast rounded-lg bg-white border border-slate-200 shadow-[0_10px_28px_rgba(15,23,42,0.14)] p-3.5 text-xs text-slate-800"
+        class="pwa-toast rounded-[6px] bg-white border border-[#D1D5DB] p-3.5 text-xs text-[#111827]"
         [class.pwa-toast-fallback-open]="pwaService.updateAvailable()"
       >
         <div class="flex items-center justify-between gap-3">
           <div class="min-w-0">
-            <div class="font-semibold text-slate-900">Update available</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">A new version of Jynko is ready.</div>
+            <div class="font-semibold text-[#111827]">Update available</div>
+            <div class="text-[11px] text-[#6B7280] mt-0.5">A new version of Jynko is ready.</div>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               (click)="pwaService.applyUpdateAndReload()"
-              class="px-2.5 py-1 rounded-md bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-medium transition-colors"
+              class="jynko-btn-primary jynko-btn-compact"
             >
               Reload
             </button>
@@ -1354,7 +1192,7 @@ import {
               [attr.popovertargetaction]="'hide'"
               (click)="pwaService.dismissUpdateBanner()"
               aria-label="Close update notification"
-              class="px-2 py-1 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-[11px] text-slate-600 transition-colors"
+              class="jynko-btn-outline jynko-btn-compact"
             >
               Close
             </button>

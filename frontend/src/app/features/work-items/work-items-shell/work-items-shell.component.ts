@@ -21,6 +21,8 @@ import { DropdownComponent, DropdownOption } from '../../../shared/components/dr
 import { StatusBadgeComponent } from '../../../shared/components/status-badge.component';
 import { RefreshButtonComponent } from '../../../shared/components/refresh-button.component';
 import { ProjectBreadcrumbComponent } from '../../../shared/components/project-breadcrumb.component';
+import { YokoIconComponent } from '../../../shared/icons/yoko-icon.component';
+import { YokoIconName } from '../../../shared/icons/yoko-icons';
 
 @Component({
   selector: 'app-work-items-shell',
@@ -38,13 +40,14 @@ import { ProjectBreadcrumbComponent } from '../../../shared/components/project-b
     StatusBadgeComponent,
     ProjectBreadcrumbComponent,
     RefreshButtonComponent,
+    YokoIconComponent,
   ],
   template: `
-    <div class="flex flex-col w-full h-full">
-      <!-- Project Top Bar: project breadcrumb + primary action, tinted with the project background colour (PLAN-5 / PLAN-7) -->
+    <div class="flex flex-col w-full h-full bg-white">
+      <!-- Project Top Bar: project breadcrumb + primary action -->
       <div
         data-testid="project-top-bar"
-        class="project-bg px-3 sm:px-4 py-2 border-b border-slate-100 flex items-center justify-between gap-2"
+        class="project-bg px-3 sm:px-4 py-2 border-b border-[#ECEEF2] flex items-center justify-between gap-2"
       >
         <app-project-breadcrumb
           sectionLabel="Work items"
@@ -61,35 +64,33 @@ import { ProjectBreadcrumbComponent } from '../../../shared/components/project-b
               type="button"
               data-testid="page-primary-action-btn"
               (click)="workItemService.isQuickCreateOpen.set(true)"
-              class="bg-sky-600 hover:bg-sky-700 text-white rounded-md px-3 py-1.5 text-xs font-medium transition-colors shrink-0"
+              class="jynko-btn-primary jynko-btn-compact shrink-0"
             >
-              + Add work item
+              <app-yoko-icon name="plus" [size]="16" />
+              <span>Add work item</span>
             </button>
           }
         </div>
       </div>
 
-      <!-- View Toolbar & Filter Bar (h-11 / 44px) — white like the rest of the page; only the top bar is tinted (PLAN-7) -->
+      <!-- View Toolbar & Filter Bar -->
       <div
         data-testid="work-items-toolbar"
-        class="min-h-[44px] px-3 sm:px-4 py-1.5 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-2"
+        class="min-h-[44px] px-3 sm:px-4 py-1.5 bg-white border-b border-[#D1D5DB] flex flex-wrap items-center justify-between gap-2"
       >
         <!-- Top Row on Mobile: 5 Segmented View Switcher Buttons + Mobile Actions -->
         <div class="flex items-center justify-between gap-2 w-full md:w-auto">
-          <div class="inline-flex items-center bg-slate-100 p-0.5 rounded-md border border-slate-200 max-w-full overflow-x-auto">
+          <div class="jynko-segmented max-w-full overflow-x-auto">
             @for (v of views; track v.mode) {
               <button
                 type="button"
                 (click)="workItemService.activeView.set(v.mode)"
                 [attr.aria-label]="'Switch to ' + v.label + ' view'"
-                class="px-2 sm:px-2.5 py-1 rounded text-xs font-medium transition-colors shrink-0 whitespace-nowrap"
-                [ngClass]="
-                  workItemService.activeView() === v.mode
-                    ? 'bg-white text-slate-900 shadow-card border border-slate-200/80'
-                    : 'text-slate-600 hover:text-slate-900'
-                "
+                class="jynko-segmented-item shrink-0 whitespace-nowrap"
+                [class.active]="workItemService.activeView() === v.mode"
               >
-                {{ v.label }}
+                <app-yoko-icon [name]="v.icon" [size]="16" />
+                <span>{{ v.label }}</span>
               </button>
             }
           </div>
@@ -100,21 +101,19 @@ import { ProjectBreadcrumbComponent } from '../../../shared/components/project-b
             (click)="isMobileFiltersOpen.set(!isMobileFiltersOpen())"
             aria-label="Toggle mobile filters"
             [attr.aria-expanded]="isMobileFiltersOpen()"
-            class="md:hidden h-7 inline-flex items-center gap-1 px-2.5 rounded-md border text-xs font-medium shrink-0 transition-colors"
+            class="md:hidden min-h-[30px] inline-flex items-center gap-1.5 px-2.5 rounded-[4px] border text-xs font-medium shrink-0 transition-colors"
             [ngClass]="
               isMobileFiltersOpen() || hasActiveFilters()
-                ? 'bg-sky-50 border-sky-200 text-sky-700'
-                : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                ? 'bg-[#EDF2FF] border-[#D0DCFF] text-[#2B4EC7]'
+                : 'bg-white border-[#D1D5DB] text-[#111827] hover:bg-[#F9FAFB]'
             "
           >
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M4 6h16M7 12h10M10 18h4" stroke-linecap="round" />
-            </svg>
+            <app-yoko-icon name="tune" [size]="16" />
             <span>Filters</span>
           </button>
         </div>
 
-        <!-- Multi-Attribute Styled Dropdown Filters, Board Columns Configurator & Primary Action Button -->
+        <!-- Multi-Attribute Styled Dropdown Filters & Board Columns Configurator -->
         <div class="flex flex-wrap items-center gap-2 w-full md:w-auto justify-between md:justify-end">
           <div
             class="flex-wrap items-center gap-2"
@@ -127,35 +126,32 @@ import { ProjectBreadcrumbComponent } from '../../../shared/components/project-b
                 type="button"
                 (click)="isColumnsPopoverOpen.set(!isColumnsPopoverOpen())"
                 aria-label="Configure Kanban board columns"
-                class="h-7 inline-flex items-center gap-1.5 px-2.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition-colors"
+                class="min-h-[30px] inline-flex items-center gap-1.5 px-2.5 rounded-[4px] border border-[#D1D5DB] bg-white hover:bg-[#F9FAFB] text-xs font-medium text-[#111827] transition-colors"
               >
-                <svg class="w-3.5 h-3.5 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                  <rect x="3" y="4" width="5" height="16" rx="1" />
-                  <rect x="10" y="4" width="5" height="16" rx="1" />
-                  <rect x="17" y="4" width="4" height="16" rx="1" />
-                </svg>
-                <span>Columns ({{ settingsService.visibleBoardStatuses().length }}/{{ allStatuses.length }})</span>
+                <app-yoko-icon name="presentation-board" [size]="16" class="text-[#4B5563]" />
+                <span class="tabular-nums">Columns ({{ settingsService.visibleBoardStatuses().length }}/{{ allStatuses.length }})</span>
               </button>
 
               @if (isColumnsPopoverOpen()) {
                 <div
                   role="dialog"
                   aria-label="Kanban Board Columns Configuration"
-                  class="absolute left-0 mt-1.5 z-40 w-[calc(100vw-2rem)] max-w-72 rounded-lg bg-white border border-slate-200 shadow-lg p-3 space-y-2.5"
+                  class="absolute left-0 mt-1.5 z-40 w-[calc(100vw-2rem)] max-w-72 rounded-[6px] bg-white border border-[#D1D5DB] p-3 space-y-2.5"
                 >
-                  <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                  <div class="flex items-center justify-between border-b border-[#ECEEF2] pb-2">
                     <div>
-                      <div class="text-xs font-semibold text-slate-900">Board Status Columns</div>
-                      <div class="text-[11px] text-slate-500">
-                        Hide statuses you don't want on the Kanban board
+                      <div class="text-xs font-semibold text-[#111827]">Board status columns</div>
+                      <div class="text-[11px] text-[#6B7280]">
+                        Hide statuses you don't want on the board
                       </div>
                     </div>
                     <button
                       type="button"
                       (click)="isColumnsPopoverOpen.set(false)"
-                      class="text-xs text-slate-400 hover:text-slate-700 px-1"
+                      aria-label="Close board columns configuration"
+                      class="p-1 rounded-[4px] text-[#4B5563] hover:text-[#111827] hover:bg-[#F3F4F6] transition-colors"
                     >
-                      ✕
+                      <app-yoko-icon name="cross" [size]="16" />
                     </button>
                   </div>
 
@@ -163,7 +159,7 @@ import { ProjectBreadcrumbComponent } from '../../../shared/components/project-b
                     @for (st of allStatuses; track st.value) {
                       @let isVisible = settingsService.isBoardColumnVisible(st.value);
                       <div
-                        class="flex items-center justify-between px-2 py-1.5 rounded-md hover:bg-slate-50"
+                        class="flex items-center justify-between px-2 py-1.5 rounded-[4px] hover:bg-[#F9FAFB]"
                       >
                         <app-status-badge [status]="st.value"></app-status-badge>
                         <input
@@ -179,24 +175,24 @@ import { ProjectBreadcrumbComponent } from '../../../shared/components/project-b
                     }
                   </div>
 
-                  <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
+                  <div class="pt-2 border-t border-[#ECEEF2] flex items-center justify-between text-[11px]">
                     <button
                       type="button"
                       [disabled]="!projectService.isAdmin()"
                       (click)="settingsService.resetBoardColumnsToDefault()"
                       aria-label="Reset board columns to default"
-                      class="text-slate-600 hover:text-slate-900 font-medium disabled:opacity-50"
+                      class="text-[#4B5563] hover:text-[#111827] font-medium disabled:opacity-50"
                     >
-                      Default (No Cancelled)
+                      Default (no cancelled)
                     </button>
                     <button
                       type="button"
                       [disabled]="!projectService.isAdmin()"
                       (click)="settingsService.showAllBoardColumns()"
                       aria-label="Show all board columns"
-                      class="text-sky-600 hover:text-sky-700 font-medium disabled:opacity-50"
+                      class="text-[#2B4EC7] hover:underline font-medium disabled:opacity-50"
                     >
-                      Show All ({{ allStatuses.length }})
+                      Show all ({{ allStatuses.length }})
                     </button>
                   </div>
                 </div>
@@ -248,7 +244,7 @@ import { ProjectBreadcrumbComponent } from '../../../shared/components/project-b
             <button
               type="button"
               (click)="workItemService.resetFilters()"
-              class="text-[11px] text-slate-500 hover:text-slate-800 px-2 py-1"
+              class="text-xs text-[#4B5563] hover:text-[#111827] px-2 py-1 rounded-[4px] hover:bg-[#F3F4F6] transition-colors"
             >
               Clear
             </button>
@@ -257,8 +253,8 @@ import { ProjectBreadcrumbComponent } from '../../../shared/components/project-b
         </div>
       </div>
 
-      <!-- Active View Canvas (default slate-50) -->
-      <div data-testid="project-page-content" class="bg-slate-50 flex-1 min-h-0 p-2.5 sm:p-4 overflow-auto flex flex-col">
+      <!-- Active View Canvas (Editorial Swiss pure #FFFFFF) -->
+      <div data-testid="project-page-content" class="bg-white flex-1 min-h-0 p-3 sm:p-4 overflow-auto flex flex-col">
         @switch (workItemService.activeView()) {
           @case ('LIST') {
             <app-work-item-list></app-work-item-list>
@@ -330,12 +326,12 @@ export class WorkItemsShellComponent {
   readonly isMobileFiltersOpen = signal<boolean>(false);
   readonly allStatuses = ALL_STATUSES;
 
-  readonly views: { mode: WorkItemViewMode; label: string }[] = [
-    { mode: 'LIST', label: 'List' },
-    { mode: 'BOARD', label: 'Board' },
-    { mode: 'CALENDAR', label: 'Calendar' },
-    { mode: 'TIMELINE', label: 'Timeline' },
-    { mode: 'SPREADSHEET', label: 'Spreadsheet' },
+  readonly views: { mode: WorkItemViewMode; label: string; icon: YokoIconName }[] = [
+    { mode: 'LIST', label: 'List', icon: 'bullet-list' },
+    { mode: 'BOARD', label: 'Board', icon: 'presentation-board' },
+    { mode: 'CALENDAR', label: 'Calendar', icon: 'calendar' },
+    { mode: 'TIMELINE', label: 'Timeline', icon: 'clock' },
+    { mode: 'SPREADSHEET', label: 'Spreadsheet', icon: 'sort' },
   ];
 
   readonly statusFilterOptions: DropdownOption[] = [

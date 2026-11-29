@@ -16,6 +16,7 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
 import { PriorityBadgeComponent } from '../../shared/components/priority-badge.component';
 import { WorkItemDetailDrawerComponent } from '../work-items/work-item-detail-drawer/work-item-detail-drawer.component';
 import { DropdownComponent, DropdownOption } from '../../shared/components/dropdown.component';
+import { YokoIconComponent } from '../../shared/icons/yoko-icon.component';
 
 interface ProjectWorkGroup {
   project: Project;
@@ -38,15 +39,16 @@ interface StatusWorkGroup {
     PriorityBadgeComponent,
     WorkItemDetailDrawerComponent,
     DropdownComponent,
+    YokoIconComponent,
   ],
   template: `
-    <div class="w-full p-4 sm:p-6 space-y-6 bg-slate-50 min-h-full">
+    <div class="w-full p-4 sm:p-6 space-y-6 bg-white min-h-full">
       <!-- Header & Grouping Controls -->
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 class="text-lg font-semibold text-slate-900">My Work</h1>
-          <p class="text-xs text-slate-500 mt-0.5">
-            Work items assigned to <span class="font-medium text-slate-700">{{ authService.currentUser().name }}</span> across all <span class="font-mono font-medium text-slate-700">{{ projectService.projects().length }}</span> projects
+          <h1 class="text-lg font-semibold text-[#111827]">My work</h1>
+          <p class="text-xs text-[#6B7280] mt-0.5">
+            Work items assigned to <span class="font-medium text-[#111827]">{{ authService.currentUser().name }}</span> across all <span class="font-mono tabular-nums font-medium text-[#111827]">{{ projectService.projects().length }}</span> projects
           </p>
         </div>
 
@@ -68,30 +70,22 @@ interface StatusWorkGroup {
           ></app-dropdown>
 
           <!-- Group By Switcher: Project vs Status -->
-          <div class="inline-flex items-center bg-slate-100 p-0.5 rounded-md border border-slate-200">
+          <div class="jynko-segmented">
             <button
               type="button"
               (click)="groupBy.set('PROJECT')"
-              class="px-2.5 py-1 rounded text-xs font-medium transition-colors"
-              [ngClass]="
-                groupBy() === 'PROJECT'
-                  ? 'bg-white text-slate-900 shadow-card border border-slate-200/80'
-                  : 'text-slate-600 hover:text-slate-900'
-              "
+              class="jynko-segmented-item"
+              [class.active]="groupBy() === 'PROJECT'"
             >
-              Group by Project
+              Group by project
             </button>
             <button
               type="button"
               (click)="groupBy.set('STATUS')"
-              class="px-2.5 py-1 rounded text-xs font-medium transition-colors"
-              [ngClass]="
-                groupBy() === 'STATUS'
-                  ? 'bg-white text-slate-900 shadow-card border border-slate-200/80'
-                  : 'text-slate-600 hover:text-slate-900'
-              "
+              class="jynko-segmented-item"
+              [class.active]="groupBy() === 'STATUS'"
             >
-              Group by Status
+              Group by status
             </button>
           </div>
         </div>
@@ -99,27 +93,27 @@ interface StatusWorkGroup {
 
       <!-- Personal Cross-Project KPI Counter Cards -->
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-        <div class="bg-white border border-slate-200 rounded-lg p-4 shadow-card">
-          <div class="text-[11px] font-medium text-slate-500">Total Assigned to Me</div>
-          <div class="text-2xl font-semibold text-slate-900 mt-1 font-mono">
+        <div class="bg-[#F9FAFB] border border-[#ECEEF2] rounded-[4px] p-4">
+          <div class="text-xs font-medium text-[#6B7280]">Total assigned</div>
+          <div class="text-2xl font-semibold text-[#111827] mt-1 font-mono tabular-nums">
             {{ allMyItems().length }}
           </div>
         </div>
-        <div class="bg-white border border-slate-200 rounded-lg p-4 shadow-card">
-          <div class="text-[11px] font-medium text-slate-500">In Progress</div>
-          <div class="text-2xl font-semibold text-amber-600 mt-1 font-mono">
+        <div class="bg-[#EDF2FF] border border-[#D0DCFF] rounded-[4px] p-4">
+          <div class="text-xs font-medium text-[#2B4EC7]">In progress</div>
+          <div class="text-2xl font-semibold text-[#2B4EC7] mt-1 font-mono tabular-nums">
             {{ inProgressCount() }}
           </div>
         </div>
-        <div class="bg-white border border-slate-200 rounded-lg p-4 shadow-card">
-          <div class="text-[11px] font-medium text-slate-500">In Review / Todo</div>
-          <div class="text-2xl font-semibold text-sky-600 mt-1 font-mono">
+        <div class="bg-[#F9FAFB] border border-[#ECEEF2] rounded-[4px] p-4">
+          <div class="text-xs font-medium text-[#6B7280]">In review / todo</div>
+          <div class="text-2xl font-semibold text-[#8C5A00] mt-1 font-mono tabular-nums">
             {{ openAndReviewCount() }}
           </div>
         </div>
-        <div class="bg-white border border-slate-200 rounded-lg p-4 shadow-card">
-          <div class="text-[11px] font-medium text-slate-500">Completed</div>
-          <div class="text-2xl font-semibold text-emerald-600 mt-1 font-mono">
+        <div class="bg-[#F9FAFB] border border-[#ECEEF2] rounded-[4px] p-4">
+          <div class="text-xs font-medium text-[#6B7280]">Completed</div>
+          <div class="text-2xl font-semibold text-[#2B8A3E] mt-1 font-mono tabular-nums">
             {{ doneCount() }}
           </div>
         </div>
@@ -129,16 +123,16 @@ interface StatusWorkGroup {
       @if (groupBy() === 'PROJECT') {
         <div class="space-y-4">
           @for (group of projectGroups(); track group.project.id) {
-            <div class="bg-white border border-slate-200 rounded-lg shadow-card overflow-hidden">
+            <div class="bg-white border border-[#D1D5DB] rounded-[4px] overflow-hidden">
               <!-- Project Group Header -->
-              <div class="px-4 py-3 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
-                <div class="flex items-center gap-2.5">
-                  <span class="text-sm">👇</span>
-                  <span class="text-xs font-semibold text-slate-900">{{ group.project.name }}</span>
-                  <span class="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px] font-semibold text-slate-600">
+              <div class="px-4 py-2.5 bg-[#F9FAFB] border-b border-[#ECEEF2] flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <app-yoko-icon name="folder" [size]="16" class="text-[#4B5563]" />
+                  <span class="text-xs font-semibold text-[#111827]">{{ group.project.name }}</span>
+                  <span class="px-1.5 py-0.5 rounded-[3px] bg-white border border-[#ECEEF2] font-mono tabular-nums text-[11px] font-medium text-[#4B5563]">
                     {{ group.project.key_prefix }}
                   </span>
-                  <span class="px-2 py-0.5 rounded-full bg-slate-200/70 text-slate-700 font-mono text-[10px] font-medium">
+                  <span class="px-2 py-0.5 rounded-[3px] bg-[#F3F4F6] text-[#4B5563] font-mono tabular-nums text-[11px] font-medium">
                     {{ group.items.length }} assigned
                   </span>
                 </div>
@@ -146,9 +140,9 @@ interface StatusWorkGroup {
                 <button
                   type="button"
                   (click)="openProjectBoard(group.project.id)"
-                  class="text-[11px] font-medium text-sky-600 hover:underline"
+                  class="text-xs font-medium text-[#2B4EC7] hover:underline"
                 >
-                  Open {{ group.project.name }} Board →
+                  Open {{ group.project.name }} board →
                 </button>
               </div>
 

@@ -7,6 +7,7 @@ import { PageService } from '../../core/services/page.service';
 import { AuthService } from '../../core/services/auth.service';
 import { StatusBadgeComponent } from '../../shared/components/status-badge.component';
 import { PriorityBadgeComponent } from '../../shared/components/priority-badge.component';
+import { YokoIconComponent } from '../../shared/icons/yoko-icon.component';
 import { Project } from '../../core/models/project.model';
 
 interface ProjectOverviewCard {
@@ -22,44 +23,44 @@ interface ProjectOverviewCard {
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [CommonModule, RouterLink, StatusBadgeComponent, PriorityBadgeComponent],
+  imports: [CommonModule, RouterLink, StatusBadgeComponent, PriorityBadgeComponent, YokoIconComponent],
   template: `
-    <div class="w-full p-4 sm:p-6 space-y-6 bg-slate-50 min-h-full">
-      <!-- Header (no "+ New work item" button) -->
+    <div class="w-full p-4 sm:p-6 space-y-6 bg-white min-h-full">
+      <!-- Header -->
       <div class="flex items-center justify-between">
         <div>
-          <h1 class="text-lg font-semibold text-slate-900">
+          <h1 class="text-lg font-semibold text-[#111827]">
             Good morning, {{ authService.currentUser().name }}
           </h1>
-          <p class="text-xs text-slate-500 mt-0.5">
-            Overview across all <span class="font-mono font-medium text-slate-700">{{ projectService.projects().length }}</span> projects you are a member of
+          <p class="text-xs text-[#6B7280] mt-0.5">
+            Overview across all <span class="font-mono tabular-nums font-medium text-[#111827]">{{ projectService.projects().length }}</span> projects you are a member of
           </p>
         </div>
       </div>
 
       <!-- Aggregate Cross-Project Stat Cards -->
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-        <div class="bg-white border border-slate-200 rounded-lg p-4 shadow-card">
-          <div class="text-[11px] font-medium text-slate-500">Active Projects</div>
-          <div class="text-2xl font-semibold text-slate-900 mt-1 font-mono">
+        <div class="bg-[#F9FAFB] border border-[#ECEEF2] rounded-[4px] p-4">
+          <div class="text-xs font-medium text-[#6B7280]">Active projects</div>
+          <div class="text-2xl font-semibold text-[#111827] mt-1 font-mono tabular-nums">
             {{ projectService.projects().length }}
           </div>
         </div>
-        <div class="bg-white border border-slate-200 rounded-lg p-4 shadow-card">
-          <div class="text-[11px] font-medium text-slate-500">Total Work Items</div>
-          <div class="text-2xl font-semibold text-slate-900 mt-1 font-mono">
+        <div class="bg-[#F9FAFB] border border-[#ECEEF2] rounded-[4px] p-4">
+          <div class="text-xs font-medium text-[#6B7280]">Total work items</div>
+          <div class="text-2xl font-semibold text-[#111827] mt-1 font-mono tabular-nums">
             {{ workItemService.items().length }}
           </div>
         </div>
-        <div class="bg-white border border-slate-200 rounded-lg p-4 shadow-card">
-          <div class="text-[11px] font-medium text-slate-500">In Progress (All Projects)</div>
-          <div class="text-2xl font-semibold text-amber-600 mt-1 font-mono">
+        <div class="bg-[#F9FAFB] border border-[#ECEEF2] rounded-[4px] p-4">
+          <div class="text-xs font-medium text-[#6B7280]">In progress</div>
+          <div class="text-2xl font-semibold text-[#2B4EC7] mt-1 font-mono tabular-nums">
             {{ totalInProgressCount() }}
           </div>
         </div>
-        <div class="bg-white border border-slate-200 rounded-lg p-4 shadow-card">
-          <div class="text-[11px] font-medium text-slate-500">Assigned to Me</div>
-          <div class="text-2xl font-semibold text-sky-600 mt-1 font-mono">
+        <div class="bg-[#EDF2FF] border border-[#D0DCFF] rounded-[4px] p-4">
+          <div class="text-xs font-medium text-[#2B4EC7]">Assigned to me</div>
+          <div class="text-2xl font-semibold text-[#2B4EC7] mt-1 font-mono tabular-nums">
             {{ workItemService.myAssignedItems().length }}
           </div>
         </div>
@@ -68,93 +69,93 @@ interface ProjectOverviewCard {
       <!-- All User Projects Overview Grid -->
       <div class="space-y-3">
         <div class="flex items-center justify-between">
-          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Your Projects ({{ projectCards().length }})
+          <h2 class="text-xs font-semibold text-[#4B5563]">
+            Your projects ({{ projectCards().length }})
           </h2>
-          <a [routerLink]="['/projects', projectService.activeProjectId()]" class="text-xs font-medium text-sky-600 hover:underline">
-            Manage Projects →
+          <a [routerLink]="['/projects', projectService.activeProjectId()]" class="text-xs font-medium text-[#2B4EC7] hover:underline">
+            Manage projects →
           </a>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           @for (card of projectCards(); track card.project.id) {
-            <div class="bg-white border border-slate-200 rounded-lg p-4 shadow-card flex flex-col justify-between gap-4 hover:border-slate-300 transition-colors">
+            <div class="bg-white border border-[#D1D5DB] rounded-[4px] p-4 flex flex-col justify-between gap-4 hover:border-[#9CA3AF] transition-colors">
               <div class="space-y-2.5">
                 <div class="flex items-start justify-between gap-3">
                   <div class="flex items-center gap-2.5">
-                    <span class="w-8 h-8 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-sm">
-                      👇
+                    <span class="w-8 h-8 rounded-[4px] bg-[#F3F4F6] border border-[#ECEEF2] text-[#4B5563] flex items-center justify-center shrink-0">
+                      <app-yoko-icon name="folder" [size]="16" />
                     </span>
                     <div>
                       <div class="flex items-center gap-2">
-                        <span class="text-sm font-semibold text-slate-900">{{ card.project.name }}</span>
-                        <span class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono text-[10px] font-semibold text-slate-600">
+                        <span class="text-sm font-semibold text-[#111827]">{{ card.project.name }}</span>
+                        <span class="px-1.5 py-0.5 rounded-[3px] bg-[#F3F4F6] border border-[#ECEEF2] font-mono tabular-nums text-[11px] font-medium text-[#4B5563]">
                           {{ card.project.key_prefix }}
                         </span>
                       </div>
-                      <div class="text-[11px] text-slate-400 font-mono">
+                      <div class="text-[11px] text-[#6B7280] font-mono tabular-nums">
                         {{ card.project.member_ids.length }} members · {{ card.total }} work items
                       </div>
                     </div>
                   </div>
 
-                  <span class="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-mono text-[11px] font-medium">
-                    {{ card.progressPct }}% Done
+                  <span class="px-2 py-0.5 rounded-[3px] bg-[#EBFBEE] border border-[#C7EFCF] text-[#2B8A3E] font-mono tabular-nums text-[11px] font-medium">
+                    {{ card.progressPct }}% done
                   </span>
                 </div>
 
-                <p class="text-xs text-slate-600 line-clamp-2">
+                <p class="text-xs text-[#4B5563] line-clamp-2">
                   {{ card.project.description }}
                 </p>
 
                 <!-- Progress Bar -->
-                <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                <div class="w-full h-[3px] bg-[#F3F4F6] rounded-[3px] overflow-hidden">
                   <div
-                    class="h-full bg-emerald-500 rounded-full transition-all"
+                    class="h-full bg-[#3B5BDB] transition-all"
                     [style.width.%]="card.progressPct"
                   ></div>
                 </div>
 
                 <!-- Status Breakdown Pills -->
                 <div class="flex flex-wrap items-center gap-2 pt-1 text-[11px]">
-                  <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono">
+                  <span class="px-2 py-0.5 rounded-[3px] bg-[#F3F4F6] text-[#4B5563] font-mono tabular-nums">
                     Open: {{ card.todoCount }}
                   </span>
-                  <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200/70 font-mono">
-                    In Progress: {{ card.inProgressCount }}
+                  <span class="px-2 py-0.5 rounded-[3px] bg-[#EDF2FF] text-[#2B4EC7] border border-[#D0DCFF] font-mono tabular-nums">
+                    In progress: {{ card.inProgressCount }}
                   </span>
-                  <span class="px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200/70 font-mono">
-                    In Review: {{ card.inReviewCount }}
+                  <span class="px-2 py-0.5 rounded-[3px] bg-[#FFF9DB] text-[#8C5A00] border border-[#F3DF99] font-mono tabular-nums">
+                    In review: {{ card.inReviewCount }}
                   </span>
-                  <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200/70 font-mono">
+                  <span class="px-2 py-0.5 rounded-[3px] bg-[#EBFBEE] text-[#2B8A3E] border border-[#C7EFCF] font-mono tabular-nums">
                     Done: {{ card.doneCount }}
                   </span>
                 </div>
               </div>
 
               <!-- Quick Navigation Footer -->
-              <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+              <div class="pt-3 border-t border-[#ECEEF2] flex items-center justify-between text-xs">
                 <button
                   type="button"
                   (click)="openProjectWorkItems(card.project.id)"
-                  class="font-medium text-sky-600 hover:text-sky-700 hover:underline"
+                  class="font-medium text-[#2B4EC7] hover:underline"
                 >
-                  Open Work Items →
+                  Open work items →
                 </button>
                 <div class="flex items-center gap-3">
                   <button
                     type="button"
                     (click)="openProjectPages(card.project)"
-                    class="text-slate-500 hover:text-sky-600"
+                    class="text-[#4B5563] hover:text-[#2B4EC7]"
                   >
-                    Project Pages
+                    Project pages
                   </button>
                   <button
                     type="button"
                     (click)="openProjectOverview(card.project.id)"
-                    class="text-slate-500 hover:text-slate-800"
+                    class="text-[#4B5563] hover:text-[#111827]"
                   >
-                    Project Overview
+                    Overview
                   </button>
                 </div>
               </div>
