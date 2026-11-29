@@ -1657,6 +1657,9 @@ func CheckWorkItemDetailWithCtx(browser *rod.Browser, baseURL, outDir string, ct
 		page.MustScreenshot(res.Screenshot)
 	}
 
+	// PLAN-19: drawer closes only on a mousedown that starts on the backdrop
+	assertDrawerBackdropMouseDown(browser, url, itemKey, &res)
+
 	if ctx.ItemID == "" {
 		ctx.ItemID = "item-1"
 	}
@@ -1802,6 +1805,68 @@ func CheckWorkItemDetailWithCtx(browser *rod.Browser, baseURL, outDir string, ct
 
 	res.DurationMs = time.Since(start).Milliseconds()
 	return res
+}
+
+// assertDrawerBackdropMouseDown verifies PLAN-19: pressing the mouse inside the work item drawer
+// and releasing it on the backdrop keeps the drawer open, while a mousedown on the backdrop closes it.
+func assertDrawerBackdropMouseDown(browser *rod.Browser, listURL, itemKey string, res *ValidationCheckResult) {
+	page := newViewportPage(browser, listURL)
+	defer page.MustClose()
+
+	openDrawer := func() bool {
+		hasCard, card, _ := page.Has(fmt.Sprintf(`[data-item-key="%s"]`, itemKey))
+		if !hasCard || card == nil {
+			return false
+		}
+		card.MustScrollIntoView()
+		card.MustClick()
+		time.Sleep(400 * time.Millisecond)
+		ok, _, _ := page.Has(`app-work-item-detail-drawer aside`)
+		return ok
+	}
+	if !openDrawer() {
+		res.Passed = false
+		res.Errors = append(res.Errors, fmt.Sprintf("PLAN-19 check: could not open the work item drawer for %q", itemKey))
+		return
+	}
+
+	// A point on the backdrop: horizontally centred in the area left of the drawer.
+	backdropPoint := page.MustEval(`() => {
+		const aside = document.querySelector('app-work-item-detail-drawer aside');
+		const r = aside.getBoundingClientRect();
+		return { x: Math.max(5, r.left / 2), y: window.innerHeight / 2 };
+	}`)
+	bx, by := backdropPoint.Get("x").Num(), backdropPoint.Get("y").Num()
+	inside := page.MustElement(`app-work-item-detail-drawer aside input[aria-label="Work item title"]`).MustShape().OnePointInside()
+
+	// 1) mousedown inside the drawer, mouseup on the backdrop: drawer must stay open
+	page.Mouse.MustMoveTo(inside.X, inside.Y)
+	page.Mouse.MustDown(proto.InputMouseButtonLeft)
+	page.Mouse.MustMoveTo(bx, by)
+	page.Mouse.MustUp(proto.InputMouseButtonLeft)
+	time.Sleep(300 * time.Millisecond)
+	if stillOpen, _, _ := page.Has(`app-work-item-detail-drawer aside`); stillOpen {
+		res.Assertions = append(res.Assertions, "Pressing the mouse inside the work item drawer and releasing it on the backdrop keeps the drawer open")
+	} else {
+		res.Passed = false
+		res.Errors = append(res.Errors, "Work item drawer closed after a mousedown inside the drawer and a mouseup on the backdrop")
+		if !openDrawer() {
+			return
+		}
+	}
+
+	// 2) mousedown on the backdrop closes the drawer, even before mouseup
+	page.Mouse.MustMoveTo(bx, by)
+	page.Mouse.MustDown(proto.InputMouseButtonLeft)
+	time.Sleep(300 * time.Millisecond)
+	closedOnDown, _, _ := page.Has(`app-work-item-detail-drawer aside`)
+	page.Mouse.MustUp(proto.InputMouseButtonLeft)
+	if !closedOnDown {
+		res.Assertions = append(res.Assertions, "A mousedown on the drawer backdrop closes the work item drawer")
+	} else {
+		res.Passed = false
+		res.Errors = append(res.Errors, "Work item drawer did not close on a mousedown on its backdrop ([data-testid='work-item-drawer-backdrop'])")
+	}
 }
 
 // assertWorkItemDeleteCancel opens the "Delete work item" confirmation dialog from the
