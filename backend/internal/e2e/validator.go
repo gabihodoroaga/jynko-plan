@@ -700,6 +700,17 @@ func CheckAppShell(browser *rod.Browser, baseURL, outDir string) ValidationCheck
 		res.Errors = append(res.Errors, "Work secondary panel contains legacy Drafts, Views, or user identity switcher")
 	}
 
+	// PLAN-18: the Work panel header keeps only the collapse button; no '+ New work item' or filter-reset buttons
+	hasSidebarNewItem, _, _ := page.Has(`aside [data-testid="open-create-work-item-btn"]`)
+	hasSidebarFilter, _, _ := page.Has(`aside button[title="Reset view filters"]`)
+	hasSidebarCollapse, _, _ := page.Has(`aside button[aria-label="Collapse secondary panel"]`)
+	if !hasSidebarNewItem && !hasSidebarFilter && !strings.Contains(asideText, "New work item") && hasSidebarCollapse {
+		res.Assertions = append(res.Assertions, "Work secondary panel omits '+ New work item' and filter-reset buttons, keeping only the collapse button")
+	} else {
+		res.Passed = false
+		res.Errors = append(res.Errors, fmt.Sprintf("Work secondary panel header check failed: hasNewWorkItem=%v, hasFilterReset=%v, hasCollapse=%v", hasSidebarNewItem || strings.Contains(asideText, "New work item"), hasSidebarFilter, hasSidebarCollapse))
+	}
+
 	if hasCollapse, collapseBtn, _ := page.Has(`button[aria-label="Collapse secondary panel"]`); hasCollapse && collapseBtn != nil {
 		collapseBtn.MustClick()
 		time.Sleep(200 * time.Millisecond)
@@ -1354,9 +1365,10 @@ func CheckWorkItemsViewsWithCtx(browser *rod.Browser, baseURL, outDir string, ct
 		res.Errors = append(res.Errors, fmt.Sprintf("Expected URL to include '/projects/%s/work-items', got: %q", ctx.ProjectID, currentURL))
 	}
 
-	// Create a new work item via the '+ New work item' modal
+	// Create a new work item via the Work Items toolbar '+ Add work item' modal
+	// (the left-panel '+ New work item' button was removed in PLAN-18)
 	expectedKey := ctx.KeyPrefix + "-1"
-	if hasNewBtn, newBtn, _ := page.Has(`button[data-testid="open-create-work-item-btn"]`); hasNewBtn && newBtn != nil {
+	if hasNewBtn, newBtn, _ := page.Has(`main button[data-testid="page-primary-action-btn"]`); hasNewBtn && newBtn != nil {
 		newBtn.MustClick()
 		time.Sleep(250 * time.Millisecond)
 
@@ -1384,7 +1396,7 @@ func CheckWorkItemsViewsWithCtx(browser *rod.Browser, baseURL, outDir string, ct
 		}
 	} else {
 		res.Passed = false
-		res.Errors = append(res.Errors, "Missing button[data-testid='open-create-work-item-btn']")
+		res.Errors = append(res.Errors, "Missing button[data-testid='page-primary-action-btn'] ('+ Add work item')")
 	}
 
 	mainText := page.MustElement("main").MustText()
@@ -1475,7 +1487,7 @@ func CheckWorkItemsViewsWithCtx(browser *rod.Browser, baseURL, outDir string, ct
 	page.MustScreenshot(res.Screenshot)
 
 	// Verify Create work item dialog: title 'Create work item', Cycle dropdown option, and default Estimate = 1
-	if hasCreateBtn, createBtn, _ := page.Has(`[data-testid="open-create-work-item-btn"]`); hasCreateBtn && createBtn != nil {
+	if hasCreateBtn, createBtn, _ := page.Has(`main [data-testid="page-primary-action-btn"]`); hasCreateBtn && createBtn != nil {
 		createBtn.MustClick()
 		time.Sleep(250 * time.Millisecond)
 
@@ -1518,7 +1530,7 @@ func CheckWorkItemsViewsWithCtx(browser *rod.Browser, baseURL, outDir string, ct
 		}
 	} else {
 		res.Passed = false
-		res.Errors = append(res.Errors, "Missing [data-testid='open-create-work-item-btn'] button")
+		res.Errors = append(res.Errors, "Missing [data-testid='page-primary-action-btn'] ('+ Add work item') button")
 	}
 
 	assertPageRefreshButton(page, &res, "Work Items", "/projects/"+ctx.ProjectID+"/items")
