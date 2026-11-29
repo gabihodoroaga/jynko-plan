@@ -40,6 +40,7 @@ export interface ProjectSettingsModel {
   create_version_on_every_save: boolean;
   background_color?: string;
   scion_enabled?: boolean;
+  scion_always_auto?: boolean;
   default_git_repo_url?: string;
   default_base_branch?: string;
   scion_project_slug?: string;

@@ -1134,7 +1134,10 @@ export class WorkItemDetailPageComponent implements OnInit {
   }
 
   targetAgentOptions(item: WorkItem): DropdownOption[] {
-    const opts: DropdownOption[] = [{ value: '', label: 'Auto (bound impl / review)' }];
+    const opts: DropdownOption[] = [
+      { value: '', label: 'Auto (bound impl / review)' },
+      { value: 'auto', label: 'First available (auto)' },
+    ];
     if (item.impl_agent_id) {
       opts.push({ value: item.impl_agent_id, label: `Impl: ${item.impl_agent_name || item.impl_agent_id}` });
     }

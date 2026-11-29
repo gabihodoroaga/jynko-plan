@@ -2575,6 +2575,7 @@ func assertProjectBackgroundColorPickerWithCtx(page *rod.Page, res *ValidationCh
 func assertScionProjectSettingsCard(page *rod.Page, res *ValidationCheckResult) {
 	hasCard, _, _ := page.Has(`[data-testid="scion-settings-card"]`)
 	hasToggle, _, _ := page.Has(`input[aria-label="Toggle Scion AI Agents"]`)
+	hasAlwaysAutoToggle, _, _ := page.Has(`input[aria-label="Toggle always use auto Scion agent"]`)
 	hasRepo, _, _ := page.Has(`input[aria-label="Default Git Repo URL"]`)
 	hasBranch, _, _ := page.Has(`input[aria-label="Default Base Branch"]`)
 	hasImplPrompt, _, _ := page.Has(`textarea[aria-label="Implement prompt template"]`)
@@ -2582,11 +2583,11 @@ func assertScionProjectSettingsCard(page *rod.Page, res *ValidationCheckResult) 
 	hasResetReview, _, _ := page.Has(`button[aria-label="Reset review prompt template"]`)
 	hasResetFollowup, _, _ := page.Has(`button[aria-label="Reset follow-up prompt template"]`)
 
-	if hasCard && hasToggle && hasRepo && hasBranch && hasImplPrompt && hasResetImpl && hasResetReview && hasResetFollowup {
-		res.Assertions = append(res.Assertions, "Per-Project Settings renders Scion AI Agents & Slash Commands card with repo/branch/template inputs and prompt reset buttons")
+	if hasCard && hasToggle && hasAlwaysAutoToggle && hasRepo && hasBranch && hasImplPrompt && hasResetImpl && hasResetReview && hasResetFollowup {
+		res.Assertions = append(res.Assertions, "Per-Project Settings renders Scion AI Agents & Slash Commands card with always-auto toggle, repo/branch/template inputs, and prompt reset buttons")
 	} else {
 		res.Passed = false
-		res.Errors = append(res.Errors, fmt.Sprintf("Per-Project Settings missing Scion card controls: card=%v toggle=%v repo=%v branch=%v implPrompt=%v resets=(%v,%v,%v)", hasCard, hasToggle, hasRepo, hasBranch, hasImplPrompt, hasResetImpl, hasResetReview, hasResetFollowup))
+		res.Errors = append(res.Errors, fmt.Sprintf("Per-Project Settings missing Scion card controls: card=%v toggle=%v alwaysAuto=%v repo=%v branch=%v implPrompt=%v resets=(%v,%v,%v)", hasCard, hasToggle, hasAlwaysAutoToggle, hasRepo, hasBranch, hasImplPrompt, hasResetImpl, hasResetReview, hasResetFollowup))
 	}
 }
 

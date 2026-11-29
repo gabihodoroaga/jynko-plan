@@ -135,12 +135,16 @@ func (r *scionTestItemRepo) UpdateComment(_ context.Context, _, _, _, _ string) 
 func (r *scionTestItemRepo) DeleteComment(_ context.Context, _, _, _ string) error { return nil }
 
 type scionTestHubClient struct {
-	agents      map[string]scion.Agent
-	createdReqs []scion.CreateAgentRequest
-	messagedIDs []string
+	agents        map[string]scion.Agent
+	orderedAgents []scion.Agent
+	createdReqs   []scion.CreateAgentRequest
+	messagedIDs   []string
 }
 
 func (c *scionTestHubClient) ListAgents(_ context.Context, _ string) ([]scion.Agent, error) {
+	if c.orderedAgents != nil {
+		return c.orderedAgents, nil
+	}
 	out := make([]scion.Agent, 0, len(c.agents))
 	for _, a := range c.agents {
 		out = append(out, a)
@@ -299,5 +303,96 @@ func TestScionOrchestrator_ExplicitTargetResolutionAndStrictness(t *testing.T) {
 	}
 	if len(hub.createdReqs) != 1 {
 		t.Fatalf("expected 1 CreateAgent fallback call, got %d", len(hub.createdReqs))
+	}
+}
+
+func TestScionOrchestrator_AutoAgent(t *testing.T) {
+	ctx := context.Background()
+	user := model.UserContext{UserID: "u-1", Name: "Alice", Email: "alice@example.com"}
+
+	// 1. /implement --agent=auto picks the first available impl-<prefix>-* agent
+	orch, _, hub := newScionOrchestratorTestFixture()
+	hub.orderedAgents = []scion.Agent{
+		{ID: "uuid-rev-1", Slug: "rev-jyn-1", Name: "rev-jyn-1", Phase: "running"},
+		{ID: "uuid-other-1", Slug: "impl-other-1", Name: "impl-other-1", Phase: "running"},
+		{ID: "uuid-err-1", Slug: "impl-jyn-2", Name: "impl-jyn-2", Phase: "error"},
+		{ID: "uuid-busy-1", Slug: "impl-jyn-3", Name: "impl-jyn-3", Phase: "running", Activity: "thinking"},
+		{ID: "uuid-stopped-1", Slug: "impl-jyn-10", Name: "impl-jyn-10", Phase: "stopped"},
+		{ID: "uuid-run-22", Slug: "impl-jyn-22", Name: "impl-jyn-22", Phase: "running", Activity: "idle"},
+	}
+	hub.agents["uuid-run-22"] = scion.Agent{
+		ID:    "uuid-run-22",
+		Slug:  "impl-jyn-22",
+		Name:  "impl-jyn-22",
+		Phase: "running",
+	}
+
+	parsed := scion.ParseSlashCommand("/implement --agent=auto fix the bug")
+	pre, err := orch.Precheck(ctx, "proj-1", "item-1", parsed)
+	if err != nil {
+		t.Fatalf("Precheck failed: %v", err)
+	}
+	cmt, summary := orch.Execute(ctx, pre, user, "")
+	if !summary.OK || summary.Action != "messaged" {
+		t.Fatalf("expected OK messaged summary, got %+v (comment=%+v)", summary, cmt)
+	}
+	if len(hub.createdReqs) != 0 {
+		t.Fatalf("expected 0 CreateAgent calls for --agent=auto, got %d", len(hub.createdReqs))
+	}
+	if len(hub.messagedIDs) != 1 || hub.messagedIDs[0] != "uuid-run-22" {
+		t.Fatalf("expected impl-jyn-22 (uuid-run-22) messaged, got %v", hub.messagedIDs)
+	}
+
+	// 2. /implement --agent=auto fails cleanly when no matching impl-<prefix>-* agent is available
+	orch, _, hub = newScionOrchestratorTestFixture()
+	hub.orderedAgents = []scion.Agent{
+		{ID: "uuid-rev-1", Slug: "rev-jyn-1", Name: "rev-jyn-1", Phase: "running"},
+	}
+	parsed = scion.ParseSlashCommand("/implement --agent=auto fix the bug")
+	pre, err = orch.Precheck(ctx, "proj-1", "item-1", parsed)
+	if err != nil {
+		t.Fatalf("Precheck failed: %v", err)
+	}
+	cmt, summary = orch.Execute(ctx, pre, user, "")
+	if summary.OK {
+		t.Fatalf("expected DispatchSummary.OK == false when no impl-jyn-* agent is available, got %+v", summary)
+	}
+	if len(hub.createdReqs) != 0 {
+		t.Fatalf("expected 0 CreateAgent calls, got %d", len(hub.createdReqs))
+	}
+	if cmt == nil || !strings.Contains(cmt.Body, "impl-jyn-*") {
+		t.Fatalf("expected system error comment mentioning impl-jyn-*, got %+v", cmt)
+	}
+
+	// 3. ProjectSettings.ScionAlwaysAuto = true automatically resolves impl-<prefix>-* when --agent is omitted
+	orch, _, hub = newScionOrchestratorTestFixture()
+	orch.projectSvc.repo.(*scionTestProjectRepo).projects["proj-1"].Settings.ScionAlwaysAuto = true
+	hub.orderedAgents = []scion.Agent{
+		{ID: "uuid-run-22", Slug: "impl-jyn-22", Name: "impl-jyn-22", Phase: "running"},
+	}
+	hub.agents["uuid-run-22"] = hub.orderedAgents[0]
+
+	parsed = scion.ParseSlashCommand("/implement fix without flag")
+	pre, err = orch.Precheck(ctx, "proj-1", "item-1", parsed)
+	if err != nil {
+		t.Fatalf("Precheck failed: %v", err)
+	}
+	_, summary = orch.Execute(ctx, pre, user, "")
+	if !summary.OK || summary.Action != "messaged" || len(hub.messagedIDs) != 1 || hub.messagedIDs[0] != "uuid-run-22" {
+		t.Fatalf("expected ScionAlwaysAuto to message uuid-run-22, got summary=%+v messaged=%v", summary, hub.messagedIDs)
+	}
+
+	// 4. ScionAlwaysAuto = true falls back to CreateAgent when no impl-<prefix>-* agent exists yet
+	orch, _, hub = newScionOrchestratorTestFixture()
+	orch.projectSvc.repo.(*scionTestProjectRepo).projects["proj-1"].Settings.ScionAlwaysAuto = true
+	hub.orderedAgents = []scion.Agent{}
+	parsed = scion.ParseSlashCommand("/implement bootstrap first agent")
+	pre, err = orch.Precheck(ctx, "proj-1", "item-1", parsed)
+	if err != nil {
+		t.Fatalf("Precheck failed: %v", err)
+	}
+	_, summary = orch.Execute(ctx, pre, user, "")
+	if !summary.OK || summary.Action != "created" || len(hub.createdReqs) != 1 {
+		t.Fatalf("expected ScionAlwaysAuto fallback to CreateAgent when none exist, got summary=%+v created=%d", summary, len(hub.createdReqs))
 	}
 }
