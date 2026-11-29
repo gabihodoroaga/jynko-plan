@@ -1,27 +1,111 @@
 steps:
   # ----------------------------------------------------------------------------
+  # Step 0: Pull Previous Environment Image for Docker Layer Caching
+  #   - Resolves target environment (dev | stg | prd) from $_ENV_PREFIX / $BRANCH_NAME.
+  #   - Pulls eu.gcr.io/$PROJECT_ID/$_SERVICE_NAME:<env>-latest (e.g. prd-latest).
+  #   - Uses `|| true` so first-time builds do not fail if the tag does not exist.
+  #   - Re-tags locally as `:cache` so the build step can reference it with --cache-from.
+  # ----------------------------------------------------------------------------
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'pull-cache'
+    entrypoint: bash
+    args:
+      - '-c'
+      - |
+        RAW_ENV="$_ENV_PREFIX"
+        BRANCH="$BRANCH_NAME"
+        if [ -z "$$RAW_ENV" ] || [ "$$RAW_ENV" = "auto" ]; then
+          case "$$BRANCH" in
+            main) TARGET_ENV="prd" ;;
+            stg)  TARGET_ENV="stg" ;;
+            dev)  TARGET_ENV="dev" ;;
+            *)    TARGET_ENV="prd" ;;
+          esac
+        else
+          TARGET_ENV="$$RAW_ENV"
+        fi
+
+        CACHE_IMAGE="eu.gcr.io/$PROJECT_ID/$_SERVICE_NAME:$${TARGET_ENV}-latest"
+        echo "==> Pulling cache image: $$CACHE_IMAGE"
+        if docker pull "$$CACHE_IMAGE"; then
+          docker tag "$$CACHE_IMAGE" "eu.gcr.io/$PROJECT_ID/$_SERVICE_NAME:cache"
+        else
+          echo "==> No existing cache image found; proceeding with cold build."
+        fi
+
+  # ----------------------------------------------------------------------------
   # Step 1: Build the Unified Container Image (Angular + Go Backend)
+  #   - Enables BuildKit (DOCKER_BUILDKIT=1) + BUILDKIT_INLINE_CACHE=1 so
+  #     multi-stage layers (npm ci, go mod download) are cached and reused.
+  #   - Tags with both $SHORT_SHA and <env>-latest (e.g. prd-latest).
   # ----------------------------------------------------------------------------
   - name: 'gcr.io/cloud-builders/docker'
     id: 'build-image'
+    entrypoint: bash
+    env:
+      - 'DOCKER_BUILDKIT=1'
     args:
-      - 'build'
-      - '--build-arg'
-      - 'BUILD_SHA=$SHORT_SHA'
-      - '--build-arg'
-      - 'BUILD_BRANCH=$BRANCH_NAME'
-      - '-t'
-      - 'eu.gcr.io/$PROJECT_ID/$_SERVICE_NAME:$SHORT_SHA'
-      - '.'
+      - '-e'
+      - '-c'
+      - |
+        RAW_ENV="$_ENV_PREFIX"
+        BRANCH="$BRANCH_NAME"
+        if [ -z "$$RAW_ENV" ] || [ "$$RAW_ENV" = "auto" ]; then
+          case "$$BRANCH" in
+            main) TARGET_ENV="prd" ;;
+            stg)  TARGET_ENV="stg" ;;
+            dev)  TARGET_ENV="dev" ;;
+            *)
+              echo "ERROR: Branch '$$BRANCH' does not map to a deployable environment (expected main, stg, or dev)." >&2
+              exit 1
+              ;;
+          esac
+        else
+          TARGET_ENV="$$RAW_ENV"
+        fi
+
+        SHA_TAG="eu.gcr.io/$PROJECT_ID/$_SERVICE_NAME:$SHORT_SHA"
+        LATEST_TAG="eu.gcr.io/$PROJECT_ID/$_SERVICE_NAME:$${TARGET_ENV}-latest"
+        CACHE_FLAG=""
+        if docker image inspect "eu.gcr.io/$PROJECT_ID/$_SERVICE_NAME:cache" >/dev/null 2>&1; then
+          CACHE_FLAG="--cache-from eu.gcr.io/$PROJECT_ID/$_SERVICE_NAME:cache"
+        fi
+
+        docker build \
+          $$CACHE_FLAG \
+          --build-arg BUILDKIT_INLINE_CACHE=1 \
+          --build-arg BUILD_SHA="$SHORT_SHA" \
+          --build-arg BUILD_BRANCH="$BRANCH_NAME" \
+          -t "$$SHA_TAG" \
+          -t "$$LATEST_TAG" \
+          .
 
   # ----------------------------------------------------------------------------
-  # Step 2: Push Image to Google Container / Artifact Registry (eu.gcr.io)
+  # Step 2: Push Both SHA and <env>-latest Tags to Container Registry
+  #   - Pushing <env>-latest updates the layer cache for subsequent builds.
   # ----------------------------------------------------------------------------
   - name: 'gcr.io/cloud-builders/docker'
     id: 'push-image'
+    entrypoint: bash
     args:
-      - 'push'
-      - 'eu.gcr.io/$PROJECT_ID/$_SERVICE_NAME:$SHORT_SHA'
+      - '-e'
+      - '-c'
+      - |
+        RAW_ENV="$_ENV_PREFIX"
+        BRANCH="$BRANCH_NAME"
+        if [ -z "$$RAW_ENV" ] || [ "$$RAW_ENV" = "auto" ]; then
+          case "$$BRANCH" in
+            main) TARGET_ENV="prd" ;;
+            stg)  TARGET_ENV="stg" ;;
+            dev)  TARGET_ENV="dev" ;;
+            *)    exit 1 ;;
+          esac
+        else
+          TARGET_ENV="$$RAW_ENV"
+        fi
+
+        docker push "eu.gcr.io/$PROJECT_ID/$_SERVICE_NAME:$SHORT_SHA"
+        docker push "eu.gcr.io/$PROJECT_ID/$_SERVICE_NAME:$${TARGET_ENV}-latest"
 
   # ----------------------------------------------------------------------------
   # Step 3: Resolve Target Environment by Branch & Deploy to Google Cloud Run
@@ -85,11 +169,6 @@ steps:
         SERVICE="${_SERVICE_NAME}-$${TARGET_ENV}"
         echo "==> Deploying branch '$$BRANCH' (SHA: $SHORT_SHA) to environment '$$TARGET_ENV' (Cloud Run service: $$SERVICE)"
 
-        # Tag environment-specific latest pointer in eu.gcr.io
-        gcloud container images add-tag --quiet \
-          "eu.gcr.io/$PROJECT_ID/$_SERVICE_NAME:$SHORT_SHA" \
-          "eu.gcr.io/$PROJECT_ID/$_SERVICE_NAME:$${TARGET_ENV}-latest" || true
-
         ENV_VARS="ENV=$${TARGET_ENV},GOOGLE_CLOUD_PROJECT=$PROJECT_ID,FIRESTORE_DATABASE_ID=$_FIRESTORE_DB,STATIC_DIR=/app/web,BUILD_SHA=$SHORT_SHA,BUILD_BRANCH=$$BRANCH"
         if [ -n "$_IAP_AUDIENCE" ]; then
           ENV_VARS="$${ENV_VARS},IAP_AUDIENCE=$_IAP_AUDIENCE"
@@ -141,4 +220,6 @@ images:
   - 'eu.gcr.io/$PROJECT_ID/$_SERVICE_NAME:$SHORT_SHA'
 
 options:
+  # Use 8 vCPUs to accelerate CPU-bound Angular production compilation and Go builds.
+  machineType: 'E2_HIGHCPU_8'
   logging: CLOUD_LOGGING_ONLY
