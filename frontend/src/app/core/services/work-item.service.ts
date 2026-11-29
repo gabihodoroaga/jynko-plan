@@ -367,16 +367,25 @@ export class WorkItemService {
     this.updateItem(itemId, { label_ids: nextIds });
   }
 
-  deleteItem(itemId: string): void {
+  /**
+   * Permanently deletes a work item (with its sub-items, comments and attachments).
+   * Resolves once the server confirms the deletion and local state is updated;
+   * rejects if the request fails so callers can surface an error.
+   */
+  deleteItem(itemId: string): Promise<void> {
     const projectId = this.resolveProjectIdForItem(itemId);
-    if (!projectId) return;
-    this.api.delete(`/projects/${projectId}/items/${itemId}`).subscribe({
-      next: () => {
-        this.items.update((list) => list.filter((i) => i.id !== itemId));
-        if (this.selectedItemId() === itemId) {
-          this.selectedItemId.set(null);
-        }
-      },
+    if (!projectId) return Promise.reject(new Error('Unknown work item'));
+    return new Promise<void>((resolve, reject) => {
+      this.api.delete(`/projects/${projectId}/items/${itemId}`).subscribe({
+        next: () => {
+          this.items.update((list) => list.filter((i) => i.id !== itemId));
+          if (this.selectedItemId() === itemId) {
+            this.selectedItemId.set(null);
+          }
+          resolve();
+        },
+        error: (err) => reject(err),
+      });
     });
   }
 
