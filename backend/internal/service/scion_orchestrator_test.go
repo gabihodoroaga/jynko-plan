@@ -395,4 +395,38 @@ func TestScionOrchestrator_AutoAgent(t *testing.T) {
 	if !summary.OK || summary.Action != "created" || len(hub.createdReqs) != 1 {
 		t.Fatalf("expected ScionAlwaysAuto fallback to CreateAgent when none exist, got summary=%+v created=%d", summary, len(hub.createdReqs))
 	}
+
+	// 5. /review --agent=auto picks the first available rev-<prefix>-* agent (ignoring impl-<prefix>-*)
+	orch, _, hub = newScionOrchestratorTestFixture()
+	hub.orderedAgents = []scion.Agent{
+		{ID: "uuid-impl-22", Slug: "impl-jyn-22", Name: "impl-jyn-22", Phase: "running"},
+		{ID: "uuid-rev-5", Slug: "rev-jyn-5", Name: "rev-jyn-5", Phase: "running", Activity: "idle"},
+	}
+	hub.agents["uuid-impl-22"] = hub.orderedAgents[0]
+	hub.agents["uuid-rev-5"] = hub.orderedAgents[1]
+
+	parsed = scion.ParseSlashCommand("/review --agent=auto check security")
+	pre, err = orch.Precheck(ctx, "proj-1", "item-1", parsed)
+	if err != nil {
+		t.Fatalf("Precheck failed: %v", err)
+	}
+	_, summary = orch.Execute(ctx, pre, user, "")
+	if !summary.OK || summary.Action != "messaged" || len(hub.messagedIDs) != 1 || hub.messagedIDs[0] != "uuid-rev-5" {
+		t.Fatalf("expected /review --agent=auto to message uuid-rev-5, got summary=%+v messaged=%v", summary, hub.messagedIDs)
+	}
+
+	// 6. /review --agent=auto fails with rev-<prefix>-* error when only impl-<prefix>-* exists
+	orch, _, hub = newScionOrchestratorTestFixture()
+	hub.orderedAgents = []scion.Agent{
+		{ID: "uuid-impl-22", Slug: "impl-jyn-22", Name: "impl-jyn-22", Phase: "running"},
+	}
+	parsed = scion.ParseSlashCommand("/review --agent=auto check security")
+	pre, err = orch.Precheck(ctx, "proj-1", "item-1", parsed)
+	if err != nil {
+		t.Fatalf("Precheck failed: %v", err)
+	}
+	cmt, summary = orch.Execute(ctx, pre, user, "")
+	if summary.OK || len(hub.createdReqs) != 0 || cmt == nil || !strings.Contains(cmt.Body, "rev-jyn-*") {
+		t.Fatalf("expected /review --agent=auto to fail with rev-jyn-* message, got summary=%+v cmt=%+v", summary, cmt)
+	}
 }

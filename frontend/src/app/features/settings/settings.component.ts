@@ -834,7 +834,7 @@ import { ALL_STATUSES, Project, ProjectMember, ProjectRole, ScionDefaults } from
                 <div>
                   <div class="text-xs font-medium text-[#111827]">Always use auto agent (--agent=auto)</div>
                   <div class="text-[11px] text-[#6B7280]">
-                    Automatically pick the first available impl-{{ proj.key_prefix.toLowerCase() }}-* agent when no target agent is specified.
+                    Automatically pick the first available impl-{{ proj.key_prefix.toLowerCase() }}-* (or rev-{{ proj.key_prefix.toLowerCase() }}-* for /review) agent when no target agent is specified.
                   </div>
                 </div>
                 <input

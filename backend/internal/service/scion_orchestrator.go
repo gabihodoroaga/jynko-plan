@@ -176,7 +176,11 @@ func (o *ScionOrchestrator) Execute(
 
 	var sysBody string
 	if strings.EqualFold(explicitTarget, "auto") {
-		resolvedAuto := o.resolveAutoAgentID(ctx, projectSlug, proj.KeyPrefix)
+		rolePrefix := "impl"
+		if parsed.Command == scion.CmdReview {
+			rolePrefix = "rev"
+		}
+		resolvedAuto := o.resolveAutoAgentID(ctx, projectSlug, rolePrefix, proj.KeyPrefix)
 		if resolvedAuto != "" {
 			explicitTarget = resolvedAuto
 		} else if autoFromSettings {
@@ -184,7 +188,7 @@ func (o *ScionOrchestrator) Execute(
 		} else {
 			prefix := strings.ToLower(strings.TrimSpace(proj.KeyPrefix))
 			summary.OK = false
-			summary.Error = fmt.Sprintf("no available agent matching \"impl-%s-*\" found in project %q", prefix, projectSlug)
+			summary.Error = fmt.Sprintf("no available agent matching \"%s-%s-*\" found in project %q", rolePrefix, prefix, projectSlug)
 			sysBody = fmt.Sprintf("Could not execute `/%s`: %s.", parsed.Command, summary.Error)
 		}
 	} else if explicitTarget != "" {
@@ -404,7 +408,7 @@ func (o *ScionOrchestrator) dispatchToAgent(ctx context.Context, p dispatchParam
 	return created, "created", nil
 }
 
-func (o *ScionOrchestrator) resolveAutoAgentID(ctx context.Context, projectSlug, keyPrefix string) string {
+func (o *ScionOrchestrator) resolveAutoAgentID(ctx context.Context, projectSlug, rolePrefix, keyPrefix string) string {
 	if o.client == nil {
 		return ""
 	}
@@ -412,7 +416,11 @@ func (o *ScionOrchestrator) resolveAutoAgentID(ctx context.Context, projectSlug,
 	if prefix == "" {
 		return ""
 	}
-	patternPrefix := "impl-" + prefix + "-"
+	role := strings.ToLower(strings.TrimSpace(rolePrefix))
+	if role == "" {
+		role = "impl"
+	}
+	patternPrefix := role + "-" + prefix + "-"
 	agents, err := o.client.ListAgents(ctx, projectSlug)
 	if err != nil {
 		return ""
