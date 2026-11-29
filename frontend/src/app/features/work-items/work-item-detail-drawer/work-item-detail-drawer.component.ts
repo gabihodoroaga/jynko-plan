@@ -1036,6 +1036,8 @@ export class WorkItemDetailDrawerComponent {
   }
 
   closeDeleteDialog(): void {
+    // Keep the dialog (and any error it will show) open while the request is in flight.
+    if (this.isDeleting()) return;
     this.isDeleteDialogOpen.set(false);
     this.deleteError.set(null);
   }

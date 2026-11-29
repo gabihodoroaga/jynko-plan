@@ -19,8 +19,9 @@ import { YokoIconComponent } from '../icons/yoko-icon.component';
   template: `
     <dialog
       #dialogEl
-      [attr.closedby]="'any'"
+      [attr.closedby]="dismissible ? 'any' : 'none'"
       [attr.aria-labelledby]="titleId"
+      (cancel)="onNativeCancel($event)"
       (close)="onNativeClose()"
       class="w-[calc(100vw-1.5rem)] sm:w-full max-h-[90dvh] overflow-y-auto rounded-[6px] bg-white border border-[#D1D5DB] p-0 text-[#111827]"
       [ngClass]="maxWidth"
@@ -30,7 +31,8 @@ import { YokoIconComponent } from '../icons/yoko-icon.component';
         <button
           type="button"
           (click)="close()"
-          class="inline-flex items-center justify-center p-1 rounded-[4px] text-[#4B5563] hover:text-[#111827] hover:bg-[#F3F4F6] transition-colors"
+          [disabled]="!dismissible"
+          class="inline-flex items-center justify-center p-1 rounded-[4px] text-[#4B5563] hover:text-[#111827] hover:bg-[#F3F4F6] transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           aria-label="Close modal"
         >
           <app-yoko-icon name="cross" [size]="16"></app-yoko-icon>
@@ -46,6 +48,11 @@ export class ModalComponent implements AfterViewInit, OnChanges {
   @Input() isOpen = false;
   @Input() title = 'Dialog';
   @Input() maxWidth = 'max-w-lg';
+  /**
+   * When false (e.g. while a destructive request is in flight) the dialog ignores
+   * Escape, backdrop clicks and the header close button and stays open.
+   */
+  @Input() dismissible = true;
   @Output() closed = new EventEmitter<void>();
 
   @ViewChild('dialogEl') dialogRef?: ElementRef<HTMLDialogElement>;
@@ -66,7 +73,7 @@ export class ModalComponent implements AfterViewInit, OnChanges {
           event.clientY <= rect.top + rect.height &&
           rect.left <= event.clientX &&
           event.clientX <= rect.left + rect.width;
-        if (isDialogContent) return;
+        if (isDialogContent || !this.dismissible) return;
         dialog.close();
       });
     }
@@ -79,6 +86,7 @@ export class ModalComponent implements AfterViewInit, OnChanges {
   }
 
   close(): void {
+    if (!this.dismissible) return;
     const dialog = this.dialogRef?.nativeElement;
     if (dialog && dialog.open) {
       dialog.close();
@@ -87,7 +95,17 @@ export class ModalComponent implements AfterViewInit, OnChanges {
     }
   }
 
+  onNativeCancel(event: Event): void {
+    if (!this.dismissible) event.preventDefault();
+  }
+
   onNativeClose(): void {
+    const dialog = this.dialogRef?.nativeElement;
+    if (!this.dismissible && this.isOpen && dialog && !dialog.open) {
+      // Browsers may skip a prevented 'cancel' (e.g. repeated Escape); re-open instead of dismissing.
+      dialog.showModal();
+      return;
+    }
     this.closed.emit();
   }
 
