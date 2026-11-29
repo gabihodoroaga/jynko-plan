@@ -677,18 +677,10 @@ import {
             } @else {
               <!-- ==================== SECTION 1: WORK SECONDARY PANEL ==================== -->
               <div class="flex-1 overflow-y-auto px-3 pt-3.5 pb-4 space-y-3.5">
-                <!-- Panel Header: "Work" + filter/collapse icons -->
+                <!-- Panel Header: "Work" + collapse icon -->
                 <div class="flex items-center justify-between px-1">
                   <span class="text-[14px] font-semibold text-[#111827] tracking-[-0.025em]">Work</span>
                   <div class="flex items-center gap-1 text-[#4B5563]">
-                    <button
-                      type="button"
-                      (click)="workItemService.resetFilters()"
-                      class="p-1 rounded-[4px] hover:bg-[#F3F4F6] hover:text-[#111827] transition-colors"
-                      title="Reset view filters"
-                    >
-                      <app-yoko-icon name="tune" [size]="16" />
-                    </button>
                     <button
                       type="button"
                       (click)="sidebarCollapsed.set(true)"
@@ -700,21 +692,6 @@ import {
                     </button>
                   </div>
                 </div>
-
-                <!-- "+ New work item" Outlined Action Button -->
-                @if (projectService.canEdit()) {
-                  <div>
-                    <button
-                      type="button"
-                      data-testid="open-create-work-item-btn"
-                      (click)="workItemService.isQuickCreateOpen.set(true)"
-                      class="w-full min-h-[32px] flex items-center gap-2 px-2.5 py-1.5 rounded-[4px] border border-[#D1D5DB] bg-white hover:bg-[#F3F4F6] text-[13px] font-medium text-[#111827] transition-colors"
-                    >
-                      <app-yoko-icon name="plus" [size]="16" class="text-[#4B5563]" />
-                      <span>New work item</span>
-                    </button>
-                  </div>
-                }
 
                 <!-- Top Personal Navigation Links: Home, My Work, Stickies -->
                 <div class="space-y-0.5">
