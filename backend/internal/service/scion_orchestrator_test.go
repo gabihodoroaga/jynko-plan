@@ -346,6 +346,28 @@ func TestScionOrchestrator_AutoAgentReusesExisting(t *testing.T) {
 		t.Fatalf("expected idle claude agent reused, got %+v created=%d", s, len(hub.createdReqs))
 	}
 
+	// 3b. --agent auto skips agents with an unknown harness and agents that have not reported activity
+	// yet while created/running (they may be starting up on another task); a parked agent with no
+	// activity is still reusable.
+	orch, _, hub = newScionOrchestratorTestFixture()
+	hub.agents = map[string]scion.Agent{
+		"11111111-1111-4111-8111-111111111111": {ID: "11111111-1111-4111-8111-111111111111", Name: "no-harness", Phase: "running", Activity: "idle"},
+		"22222222-2222-4222-8222-222222222222": {ID: "22222222-2222-4222-8222-222222222222", Name: "just-created", Harness: "claude", Phase: "created"},
+		"33333333-3333-4333-8333-333333333333": {ID: "33333333-3333-4333-8333-333333333333", Name: "starting", Harness: "claude", Phase: "running"},
+	}
+	s = run(t, hub, orch, "/implement --agent auto", "")
+	if !s.OK || s.Action != "created" || len(hub.createdReqs) != 1 {
+		t.Fatalf("expected create when only unknown-harness/starting agents exist, got %+v", s)
+	}
+	orch, _, hub = newScionOrchestratorTestFixture()
+	hub.agents = map[string]scion.Agent{
+		"44444444-4444-4444-8444-444444444444": {ID: "44444444-4444-4444-8444-444444444444", Name: "parked", HarnessConfig: "claude", Phase: "stopped"},
+	}
+	s = run(t, hub, orch, "/implement --agent auto", "")
+	if !s.OK || s.AgentID != "44444444-4444-4444-8444-444444444444" || len(hub.createdReqs) != 0 {
+		t.Fatalf("expected parked claude agent reused, got %+v created=%d", s, len(hub.createdReqs))
+	}
+
 	// 4. target_agent_id override "auto" behaves the same and is not a strict failure.
 	orch, _, hub = newScionOrchestratorTestFixture()
 	hub.agents = map[string]scion.Agent{}
