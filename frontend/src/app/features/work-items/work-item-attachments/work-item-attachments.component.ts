@@ -3,11 +3,12 @@ import { CommonModule } from '@angular/common';
 import { HttpEvent, HttpEventType } from '@angular/common/http';
 import { Attachment } from '../../../core/models/project.model';
 import { AttachmentService } from '../../../core/services/attachment.service';
+import { YokoIconComponent } from '../../../shared/icons/yoko-icon.component';
 
 @Component({
   selector: 'app-work-item-attachments',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, YokoIconComponent],
   template: `
     <div
       class="space-y-2.5"
@@ -96,19 +97,19 @@ import { AttachmentService } from '../../../core/services/attachment.service';
                     <img [src]="att.url" [alt]="att.file_name" class="w-full h-full object-cover" loading="lazy" />
                   </div>
                 } @else {
-                  <div class="w-8 h-8 rounded border border-slate-200 bg-slate-50 text-slate-500 shrink-0 flex items-center justify-center font-mono text-[9px] font-bold uppercase">
+                  <div class="w-8 h-8 rounded-[4px] border border-[#ECEEF2] bg-[#F9FAFB] text-[#4B5563] shrink-0 flex items-center justify-center font-mono text-[10px] font-medium">
                     {{ getExtension(att.file_name) }}
                   </div>
                 }
 
                 <!-- Truncated name preserving extension per single-line-overflow guidance -->
                 <div class="min-w-0 flex-1 text-left">
-                  <div class="flex items-baseline text-xs font-medium text-slate-800 leading-tight">
+                  <div class="flex items-baseline text-xs font-medium text-[#111827] leading-tight">
                     <span class="truncate" [title]="att.file_name">{{ splitFileName(att.file_name).base }}</span>
-                    <span class="shrink-0 text-slate-500">{{ splitFileName(att.file_name).ext }}</span>
+                    <span class="shrink-0 text-[#6B7280]">{{ splitFileName(att.file_name).ext }}</span>
                   </div>
-                  <p class="text-[10px] text-slate-400 font-mono mt-0.5">
-                    {{ formatSize(att.size_bytes) }} • {{ att.created_at | date: 'MMM d' }}
+                  <p class="text-[11px] text-[#6B7280] font-mono tabular-nums mt-0.5">
+                    {{ formatSize(att.size_bytes) }} · {{ att.created_at | date: 'MMM d' }}
                   </p>
                 </div>
               </a>
@@ -119,15 +120,12 @@ import { AttachmentService } from '../../../core/services/attachment.service';
                   (click)="copyMarkdown(att)"
                   [attr.aria-label]="'Copy markdown for ' + att.file_name"
                   [title]="copiedId() === att.id ? 'Copied!' : 'Copy Markdown'"
-                  class="p-1.5 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+                  class="p-1.5 rounded-[4px] text-[#4B5563] hover:text-[#111827] hover:bg-[#F3F4F6] transition-colors"
                 >
                   @if (copiedId() === att.id) {
-                    <span class="text-[10px] font-bold text-emerald-600">✓</span>
+                    <app-yoko-icon name="check" [size]="16" class="text-[#2B8A3E]" />
                   } @else {
-                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/>
-                      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
-                    </svg>
+                    <app-yoko-icon name="copy" [size]="16" />
                   }
                 </button>
 
@@ -137,11 +135,9 @@ import { AttachmentService } from '../../../core/services/attachment.service';
                     (click)="deleteAttachment(att)"
                     [attr.aria-label]="'Delete attachment ' + att.file_name"
                     title="Delete attachment"
-                    class="p-1.5 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                    class="p-1.5 rounded-[4px] text-[#4B5563] hover:text-[#C92A2A] hover:bg-[#FFF5F5] transition-colors"
                   >
-                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M3 6h18m-2 0v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6m3 0V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
-                    </svg>
+                    <app-yoko-icon name="trash" [size]="16" />
                   </button>
                 }
               </div>

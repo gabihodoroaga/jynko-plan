@@ -3,22 +3,24 @@ import { CommonModule } from '@angular/common';
 import { PageService } from '../../../core/services/page.service';
 import { ProjectService } from '../../../core/services/project.service';
 import { PageVersion } from '../../../core/models/page.model';
+import { YokoIconComponent } from '../../../shared/icons/yoko-icon.component';
 
 @Component({
   selector: 'app-version-history',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, YokoIconComponent],
   template: `
     @if (isOpen) {
-      <div class="fixed inset-y-0 right-0 z-40 w-full max-w-xs shadow-xl md:static md:w-80 md:shadow-none border-l border-slate-200 bg-slate-50 h-full flex flex-col">
-        <div class="flex items-center justify-between px-3.5 py-2.5 border-b border-slate-200 bg-white">
-          <h4 class="text-xs font-semibold text-slate-900">Revision History</h4>
+      <div class="fixed inset-y-0 right-0 z-40 w-full max-w-xs md:static md:w-80 border-l border-[#D1D5DB] bg-[#F9FAFB] h-full flex flex-col">
+        <div class="flex items-center justify-between px-3.5 py-2.5 border-b border-[#ECEEF2] bg-white">
+          <h4 class="text-xs font-semibold text-[#111827]">Revision history</h4>
           <button
             type="button"
             (click)="closed.emit()"
-            class="text-slate-400 hover:text-slate-700 text-xs px-1.5 py-0.5 rounded hover:bg-slate-100"
+            aria-label="Close revision history"
+            class="text-[#4B5563] hover:text-[#111827] p-1 rounded-[4px] hover:bg-[#F3F4F6] transition-colors"
           >
-            ✕
+            <app-yoko-icon name="cross" [size]="16" />
           </button>
         </div>
 

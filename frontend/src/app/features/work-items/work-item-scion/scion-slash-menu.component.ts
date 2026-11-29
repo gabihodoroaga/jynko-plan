@@ -50,10 +50,10 @@ export const SCION_SLASH_COMMANDS: SlashCommandOption[] = [
         role="menu"
         aria-label="Scion slash commands"
         data-testid="scion-slash-menu"
-        class="mb-1.5 rounded-md bg-white border border-slate-200 shadow-lg overflow-hidden divide-y divide-slate-100"
+        class="mb-1.5 rounded-[6px] bg-white border border-[#D1D5DB] overflow-hidden divide-y divide-[#ECEEF2]"
       >
-        <div class="px-2.5 py-1 bg-slate-50 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-          Scion Slash Commands (↑/↓ to navigate, Enter/Tab to select)
+        <div class="px-2.5 py-1.5 bg-[#F9FAFB] text-[11px] font-medium text-[#6B7280]">
+          Scion slash commands (↑/↓ to navigate, Enter/Tab to select)
         </div>
         <div class="max-h-48 overflow-y-auto py-1">
           @for (opt of filteredOptions(); track opt.command; let idx = $index) {
@@ -64,11 +64,11 @@ export const SCION_SLASH_COMMANDS: SlashCommandOption[] = [
               (mouseenter)="activeIndex.set(idx)"
               class="w-full px-3 py-1.5 text-left flex items-center justify-between gap-3 text-xs transition-colors"
               [ngClass]="
-                idx === activeIndex() ? 'bg-sky-50 text-sky-900' : 'text-slate-700 hover:bg-slate-50'
+                idx === activeIndex() ? 'bg-[#EDF2FF] text-[#2B4EC7]' : 'text-[#4B5563] hover:bg-[#F9FAFB]'
               "
             >
-              <span class="font-mono font-semibold text-sky-700">{{ opt.usage }}</span>
-              <span class="text-[11px] text-slate-500 truncate">{{ opt.description }}</span>
+              <span class="font-mono font-semibold text-[#2B4EC7]">{{ opt.usage }}</span>
+              <span class="text-[11px] text-[#6B7280] truncate">{{ opt.description }}</span>
             </button>
           }
         </div>

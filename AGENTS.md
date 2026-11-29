@@ -19,12 +19,14 @@ This file is the canonical reference for AI coding agents working on **Jynko**, 
 4. **Per-Project RBAC (`ADMIN`, `MEMBER`, `VIEWER`)**:
    - Every project-scoped route (`/api/v1/projects/:projectId/...`) must enforce the user's `ProjectRole` stored in `projects/{projectId}/members/{userId}`.
    - Wiki pages (`Page`) do **not** have a separate `AccessLevel` field—page visibility and editing strictly follow the parent project's RBAC (`VIEWER` reads, `MEMBER`/`ADMIN` edits, `IsLocked` prevents edits while locked).
-5. **UI/UX — Light Mode Design System (`slate-50`) & Two-Section Shell (`Work` & `Wiki`)**:
-   - Strictly light-mode palette: `#f8fafc` (`bg-slate-50`) / `#f4f5f7` recessed canvas, `#ffffff` (`bg-white`) elevated cards/headers, `1px` hairline borders (`#e2e8f0` / `border-slate-200`), compact `11px` pill badges, and `#0284c7` (`bg-sky-600`) primary accents.
+5. **UI/UX — Jynko Editorial Swiss (Direction C) Design System, Yoko Stroke Icons & Two-Section Shell (`Work` & `Wiki`)**:
+   - Follow [DESIGN.md](file:///Users/gabrielhodoroaga/Projects/github/gabihodoroaga/jynko/DESIGN.md) for all frontend styling, tokens, typography, icons, and component geometry:
+     - Strictly light-mode Editorial Swiss palette: pure `#FFFFFF` primary canvas (`--bg`), `#FCFCFD` chrome bars (`--bg-bar`), `#F9FAFB` secondary panel/lanes (`--bg-sub`), `1px` hairlines (`#D1D5DB` / `#ECEEF2`), **zero drop shadows** (`box-shadow: none`), architectural micro-corners (`3px` pills, `4px` controls/cards, `6px` dialogs), and Faded Cobalt (`#3B5BDB` / `#EDF2FF`) accents.
+     - **Sentence case everywhere** (no `UPPERCASE` headers, columns, or pills—except project key prefixes) and **zero OS emojis** in UI chrome—use calibrated **Yoko Stroke** SVGs via `<app-yoko-icon>`.
    - **Two Primary Sections (`Work` and `Wiki`)**:
      - Left Icon Rail (`68px`) has 3 buttons: **Work**, **Wiki**, and **Settings**.
      - **Work section**: Secondary panel (`w-64`) shows `Work` header, `+ New work item`, `Home`, `My Work`, `Stickies`, and the `Projects` tree (`+` button at root of `Projects` to create a project; `hodo` -> `Overview`, `Work items`, `Cycles`, `Epics`, `Modules`, `Pages`). Right side shows the active Work view (**List**, **Board**, **Calendar**, **Timeline**, **Spreadsheet**, **Epics**, **Cycles**, **Modules**, **Stickies**).
-     - **Wiki section**: Secondary panel (`w-64`) switches to `Wiki` header, `+ New page`, `Home`, and `Collections` tree (each collection expands to show its nested **Pages tree**, plus `Shared`, `Private`, `Archives`). Right side shows ONLY the **Page View & Editor** (breadcrumb header, formatting toolbar, and centered Markdown block editor/viewer).
+     - **Wiki section**: Secondary panel (`w-64`) switches to `Wiki` header, `+ New page`, `Home`, and `Collections` tree (each collection expands to show its nested **Pages tree**, plus `Shared`, `Private`, `Archives`). Right side shows ONLY the **Page View & Editor** (breadcrumb header, formatting toolbar, and `.jynko-prose` Markdown block editor/viewer).
 6. **End-to-End UI Testing (`github.com/go-rod/rod`) — Always Update E2E Tests**:
    - Jynko's automated E2E browser test suite is stored in the repository under `backend/internal/e2e/` (`validator.go` and `ui_e2e_test.go`), exposed via `go test` (`./scripts/run-e2e.sh`), CLI (`backend/cmd/ui-validator/main.go`), and GitHub Actions CI (`.github/workflows/e2e.yml`).
    - **Mandatory Requirement**: Whenever you add, modify, or remove any UI route, component, layout, or interactive control, you **must** update the corresponding E2E checks in `backend/internal/e2e/validator.go` (and `backend/internal/e2e/ui_e2e_test.go`) and run `./scripts/run-e2e.sh` to verify that all E2E tests and screenshots pass before completing your work.
@@ -52,7 +54,7 @@ This file is the canonical reference for AI coding agents working on **Jynko**, 
 
 ### Frontend (`/frontend`)
 - **Framework**: Angular 18+ (Standalone Components, Angular Signals, Angular CDK `@angular/cdk/drag-drop`)
-- **Styling**: Tailwind CSS (`slate-50` light theme tokens defined in `tailwind.config.js`)
+- **Styling**: Tailwind CSS + Editorial Swiss CSS tokens (`styles.css`, `tailwind.config.js`) and Yoko Stroke SVG icons (`src/app/shared/icons/`) — see [DESIGN.md](file:///Users/gabrielhodoroaga/Projects/github/gabihodoroaga/jynko/DESIGN.md)
 - **Structure**:
   - `src/app/core/`: `guards/`, `interceptors/`, `models/`, `services/` (`api`, `auth`, `project`, `work-item`, `page`, `sticky`, `settings`)
   - `src/app/features/work-items/`: `work-items-shell`, `work-item-list`, `work-item-board`, `work-item-calendar`, `work-item-timeline`, `work-item-spreadsheet`, `work-item-detail-drawer`
@@ -92,7 +94,7 @@ All project data lives under `projects/{projectId}`:
 
 ### Angular Frontend
 - Use **Standalone Components** (`standalone: true`) and **Angular Signals** (`signal`, `computed`) for reactive state in services and components.
-- Follow the light-mode design tokens from [docs/ARCHITECTURE.md](file:///Users/gabrielhodoroaga/Projects/github/gabihodoroaga/jynko/docs/ARCHITECTURE.md):
+- Follow the Editorial Swiss design tokens, Sentence-case rules, and Yoko Stroke icon standards in [DESIGN.md](file:///Users/gabrielhodoroaga/Projects/github/gabihodoroaga/jynko/DESIGN.md), and the domain enum values from [docs/ARCHITECTURE.md](file:///Users/gabrielhodoroaga/Projects/github/gabihodoroaga/jynko/docs/ARCHITECTURE.md):
   - Status values: `BACKLOG`, `TODO`, `IN_PROGRESS`, `IN_REVIEW`, `DONE`, `CANCELLED`
   - Priority values: `NONE`, `LOW`, `MEDIUM`, `HIGH`, `URGENT`
 - Respect RBAC in the UI: disable or hide mutation controls when the current user's project role is `VIEWER`, and restrict project settings / member management to `ADMIN`.
@@ -171,4 +173,5 @@ DELETED_PROJECT_RETENTION_DAYS=30
 
 ## 6. Reference Documentation
 
-Always consult [docs/ARCHITECTURE.md](file:///Users/gabrielhodoroaga/Projects/github/gabihodoroaga/jynko/docs/ARCHITECTURE.md) for full domain struct definitions, API endpoint specifications, and UI color matrices.
+- Always consult [DESIGN.md](file:///Users/gabrielhodoroaga/Projects/github/gabihodoroaga/jynko/DESIGN.md) whenever creating, modifying, or reviewing frontend UI components, CSS tokens, Tailwind utilities, typography, or icons.
+- Always consult [docs/ARCHITECTURE.md](file:///Users/gabrielhodoroaga/Projects/github/gabihodoroaga/jynko/docs/ARCHITECTURE.md) for full domain struct definitions, API endpoint specifications, and Firestore schemas.

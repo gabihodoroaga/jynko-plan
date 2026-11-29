@@ -9,17 +9,18 @@ import { ModalComponent } from '../../shared/components/modal.component';
 import { DropdownComponent, DropdownOption } from '../../shared/components/dropdown.component';
 import { RefreshButtonComponent } from '../../shared/components/refresh-button.component';
 import { ProjectBreadcrumbComponent } from '../../shared/components/project-breadcrumb.component';
+import { YokoIconComponent } from '../../shared/icons/yoko-icon.component';
 
 @Component({
   selector: 'app-modules',
   standalone: true,
-  imports: [CommonModule, FormsModule, ModalComponent, DropdownComponent, ProjectBreadcrumbComponent, RefreshButtonComponent],
+  imports: [CommonModule, FormsModule, ModalComponent, DropdownComponent, ProjectBreadcrumbComponent, RefreshButtonComponent, YokoIconComponent],
   template: `
-    <div class="flex flex-col w-full min-h-full">
-      <!-- Project Top Bar: project breadcrumb + primary action, tinted with the project background colour (PLAN-7) -->
+    <div class="flex flex-col w-full min-h-full bg-white">
+      <!-- Project Top Bar -->
       <div
         data-testid="project-top-bar"
-        class="project-bg px-3 sm:px-4 py-2 border-b border-slate-100 flex items-center justify-between gap-2"
+        class="project-bg px-3 sm:px-4 py-2 border-b border-[#ECEEF2] flex items-center justify-between gap-2"
       >
         <app-project-breadcrumb
           sectionLabel="Modules"
@@ -37,19 +38,20 @@ import { ProjectBreadcrumbComponent } from '../../shared/components/project-brea
               data-testid="page-primary-action-btn"
               aria-label="Create new module"
               (click)="openCreateModal()"
-              class="bg-sky-600 hover:bg-sky-700 text-white rounded-md px-3 py-1.5 text-xs font-medium transition-colors shrink-0"
+              class="jynko-btn-primary jynko-btn-compact shrink-0"
             >
-              + New Module
+              <app-yoko-icon name="plus" [size]="16" />
+              <span>New module</span>
             </button>
           }
         </div>
       </div>
 
-      <!-- Page Content: default slate-50 canvas, same padding as the Work Items view canvas -->
-      <div data-testid="project-page-content" class="flex-1 p-2.5 sm:p-4 bg-slate-50 space-y-5">
+      <!-- Page Content: pure #FFFFFF Editorial Swiss canvas -->
+      <div data-testid="project-page-content" class="flex-1 p-3 sm:p-4 bg-white space-y-5">
         <div>
-          <h2 class="text-base font-semibold text-slate-900">Feature Modules</h2>
-          <p class="text-xs text-slate-500">
+          <h2 class="text-base font-semibold text-[#111827]">Feature modules</h2>
+          <p class="text-xs text-[#6B7280]">
             Persistent functional domains across the software lifecycle in {{ projectService.activeProject()?.name }}
           </p>
         </div>
@@ -58,7 +60,7 @@ import { ProjectBreadcrumbComponent } from '../../shared/components/project-brea
           @for (row of moduleRows(); track row.module.id) {
             <div
               [attr.data-module-id]="row.module.id"
-              class="bg-white border border-slate-200 rounded-md p-4 shadow-card flex flex-col justify-between space-y-4"
+              class="bg-white border border-[#D1D5DB] rounded-[4px] p-4 flex flex-col justify-between space-y-4"
             >
               <div class="space-y-2.5">
                 <div class="flex items-center justify-between gap-2">

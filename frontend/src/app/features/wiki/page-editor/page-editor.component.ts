@@ -6,6 +6,7 @@ import { ProjectService } from '../../../core/services/project.service';
 import { SettingsService } from '../../../core/services/settings.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { MarkdownPipe } from '../../../shared/pipes/markdown.pipe';
+import { YokoIconComponent } from '../../../shared/icons/yoko-icon.component';
 
 interface SlashBlockCommand {
   cmd: string;
@@ -17,40 +18,34 @@ interface SlashBlockCommand {
 @Component({
   selector: 'app-page-editor',
   standalone: true,
-  imports: [CommonModule, FormsModule, MarkdownPipe],
+  imports: [CommonModule, FormsModule, MarkdownPipe, YokoIconComponent],
   template: `
     @if (pageService.activePage(); as page) {
       <div class="flex flex-col h-full bg-white">
-        <!-- 1. Top Page Breadcrumb & Action Header (matches Wiki screenshot) -->
-        <div class="min-h-[44px] px-3 sm:px-5 py-1.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0 bg-white">
+        <!-- 1. Top Page Breadcrumb & Action Header -->
+        <div class="min-h-[44px] px-3 sm:px-5 py-1.5 border-b border-[#D1D5DB] flex flex-wrap items-center justify-between gap-2 shrink-0 bg-[#FCFCFD]">
           <!-- Left: Collection > Page Title Breadcrumb -->
-          <div class="flex items-center gap-2 text-xs text-slate-600 min-w-0">
+          <div class="flex items-center gap-2 text-xs text-[#4B5563] min-w-0">
             <button
               type="button"
               aria-label="Browse wiki collections"
               (click)="settingsService.isMobileMenuOpen.set(true)"
-              class="md:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-medium text-slate-700 shrink-0"
+              class="md:hidden inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[4px] border border-[#D1D5DB] bg-white hover:bg-[#F3F4F6] text-xs font-medium text-[#111827] shrink-0"
             >
-              <span>☰</span>
+              <app-yoko-icon name="bullet-list" [size]="16" />
               <span>Pages</span>
             </button>
-            <span class="inline-flex items-center gap-1.5 text-slate-600 font-medium shrink-0">
-              <svg class="w-3.5 h-3.5 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                <path d="M2 6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4a2 2 0 0 1-2-2V6Z" />
-                <path d="M22 6a2 2 0 0 0-2-2h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6a2 2 0 0 0 2-2V6Z" />
-              </svg>
+            <span class="inline-flex items-center gap-1.5 text-[#4B5563] font-medium shrink-0">
+              <app-yoko-icon name="folder" [size]="16" />
               <span>{{ pageService.getCollectionName(page.collection_id) }}</span>
             </span>
-            <span class="text-slate-300">›</span>
-            <span class="inline-flex items-center gap-1.5 text-slate-800 font-medium truncate">
-              <svg class="w-3.5 h-3.5 text-slate-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                <path d="M6 3h9l5 5v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
-                <path d="M8 11h8M8 15h5" />
-              </svg>
+            <span class="text-[#6B7280]">/</span>
+            <span class="inline-flex items-center gap-1.5 text-[#111827] font-semibold truncate">
+              <app-yoko-icon name="document" [size]="16" class="text-[#4B5563]" />
               <span class="truncate">{{ page.title }}</span>
             </span>
             @if (page.is_locked) {
-              <span class="ml-1 px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-medium">
+              <span class="ml-1 px-1.5 py-0.5 rounded-[3px] bg-[#FFF9DB] border border-[#F3DF99] text-[#8C5A00] text-[11px] font-medium">
                 Locked
               </span>
             }
@@ -59,7 +54,7 @@ interface SlashBlockCommand {
           <!-- Right: Author Avatar, Save, Mode Toggle, Lock, History, Delete -->
           <div class="flex items-center gap-2 shrink-0">
             <span
-              class="w-5 h-5 rounded-full text-white text-[10px] font-bold flex items-center justify-center"
+              class="w-6 h-6 rounded-full text-white text-[11px] font-semibold flex items-center justify-center"
               [style.backgroundColor]="authService.avatarColor()"
               [title]="authService.currentUser().name"
             >
@@ -72,35 +67,40 @@ interface SlashBlockCommand {
                 aria-label="Save wiki page"
                 (click)="savePage(page.id)"
                 [disabled]="page.is_locked"
-                class="px-2.5 py-1 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 disabled:opacity-40"
+                class="jynko-btn-outline jynko-btn-compact disabled:opacity-40"
               >
-                {{ justSaved() ? 'Saved ✓' : 'Save' }}
+                @if (justSaved()) {
+                  <app-yoko-icon name="check" [size]="16" class="text-[#2B8A3E]" />
+                  <span>Saved</span>
+                } @else {
+                  <span>Save</span>
+                }
               </button>
             }
 
             <!-- Reader / Markdown Editor Switcher -->
-            <div class="inline-flex bg-slate-100 p-0.5 rounded-md border border-slate-200">
+            <div class="jynko-segmented">
               <button
                 type="button"
                 (click)="editorMode.set('PREVIEW')"
-                class="px-2 py-0.5 rounded text-[11px] font-medium transition-colors"
-                [ngClass]="editorMode() === 'PREVIEW' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'"
+                class="jynko-segmented-item"
+                [class.active]="editorMode() === 'PREVIEW'"
               >
                 Document
               </button>
               <button
                 type="button"
                 (click)="editorMode.set('EDIT')"
-                class="px-2 py-0.5 rounded text-[11px] font-medium transition-colors"
-                [ngClass]="editorMode() === 'EDIT' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'"
+                class="jynko-segmented-item"
+                [class.active]="editorMode() === 'EDIT'"
               >
-                Edit Blocks
+                Edit blocks
               </button>
               <button
                 type="button"
                 (click)="editorMode.set('SPLIT')"
-                class="hidden md:inline-flex px-2 py-0.5 rounded text-[11px] font-medium transition-colors"
-                [ngClass]="editorMode() === 'SPLIT' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'"
+                class="hidden md:inline-flex jynko-segmented-item"
+                [class.active]="editorMode() === 'SPLIT'"
               >
                 Split
               </button>
@@ -236,10 +236,10 @@ interface SlashBlockCommand {
               type="button"
               (click)="insertBlockSnippet(page.id, page.content, '\n- [ ] Action item\n')"
               [disabled]="page.is_locked || !projectService.canEdit()"
-              class="px-2 py-1 rounded hover:bg-slate-100 text-slate-600 disabled:opacity-40"
+              class="inline-flex items-center px-2 py-1 rounded-[4px] hover:bg-[#F3F4F6] text-[#4B5563] disabled:opacity-40"
               title="Checklist (/todo)"
             >
-              ☑≡
+              <app-yoko-icon name="check" [size]="16" />
             </button>
 
             <span class="h-4 w-px bg-slate-200 mx-1"></span>
@@ -328,9 +328,9 @@ interface SlashBlockCommand {
                 ></textarea>
 
                 @if (showSlashMenu() && !page.is_locked && projectService.canEdit()) {
-                  <div class="absolute bottom-4 left-3 right-3 sm:left-4 sm:right-auto z-20 sm:w-72 bg-white border border-slate-200 rounded-md shadow-lg p-1.5 space-y-1">
-                    <div class="px-2 py-1 text-[10px] font-semibold uppercase text-slate-400 border-b border-slate-100">
-                      Insert Markdown Block
+                  <div class="absolute bottom-4 left-3 right-3 sm:left-4 sm:right-auto z-20 sm:w-72 bg-white border border-[#D1D5DB] rounded-[6px] p-1.5 space-y-1">
+                    <div class="px-2 py-1 text-[11px] font-medium text-[#6B7280] border-b border-[#ECEEF2]">
+                      Insert Markdown block
                     </div>
                     @for (cmd of slashCommands; track cmd.cmd) {
                       <button
@@ -366,9 +366,9 @@ interface SlashBlockCommand {
                 class="w-full text-[30px] leading-tight font-bold text-slate-900 bg-transparent focus:outline-none mb-5 disabled:opacity-90"
               />
 
-              <!-- Rendered Markdown Document Blocks (click to switch to Edit Blocks if unlocked) -->
+              <!-- Rendered Markdown Document Blocks (Editorial Swiss prose) -->
               <div
-                class="text-sm leading-relaxed text-slate-700 space-y-3"
+                class="jynko-prose text-sm leading-relaxed text-[#4B5563] space-y-3"
                 [innerHTML]="page.content | markdown"
                 (dblclick)="!page.is_locked && projectService.canEdit() && editorMode.set('EDIT')"
                 title="Double-click to edit Markdown blocks"
