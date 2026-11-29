@@ -1786,8 +1786,37 @@ func CheckWorkItemDetailWithCtx(browser *rod.Browser, baseURL, outDir string, ct
 
 			// Post the comment and verify it renders in discussion list
 			if hasPostBtn, postBtn, _ := detailPage.Has(`button[aria-label="Post comment"]`); hasPostBtn && postBtn != nil {
-				postBtn.MustClick()
-				time.Sleep(350 * time.Millisecond)
+				// PLAN-22: clicking Post comment shows an in-progress state (disabled + aria-busy + spinner)
+				// until the server replies, and a quick second click does not post the comment twice.
+				commentsSuffix := "/items/" + ctx.ItemID + "/comments"
+				commentReqsBefore := countAPIRequests(detailPage, commentsSuffix)
+				postBtn.MustEval(`() => {
+					const btn = this;
+					window.__plan22Busy = false;
+					const check = () => {
+						if (btn.disabled && btn.getAttribute('aria-busy') === 'true' && btn.querySelector('[data-testid="post-comment-spinner"]') && /Posting/.test(btn.textContent)) {
+							window.__plan22Busy = true;
+						}
+					};
+					new MutationObserver(check).observe(btn, { attributes: true, childList: true, subtree: true, characterData: true });
+					btn.click();
+					btn.click();
+					check();
+				}`)
+				waitForAPIRequests(detailPage, commentsSuffix, commentReqsBefore+1, 4*time.Second)
+				time.Sleep(600 * time.Millisecond)
+				sawBusy := detailPage.MustEval(`() => window.__plan22Busy === true`).Bool()
+				commentPosts := countAPIRequests(detailPage, commentsSuffix) - commentReqsBefore
+				idleAgain := detailPage.MustEval(`() => {
+					const b = document.querySelector('button[aria-label="Post comment"]');
+					return !!b && b.getAttribute('aria-busy') !== 'true' && !b.querySelector('[data-testid="post-comment-spinner"]');
+				}`).Bool()
+				if sawBusy && commentPosts == 1 && idleAgain {
+					res.Assertions = append(res.Assertions, "Post comment button shows an in-progress state (disabled, aria-busy, spinner and 'Posting' dots) until the server replies, and a double click posts only once")
+				} else {
+					res.Passed = false
+					res.Errors = append(res.Errors, fmt.Sprintf("PLAN-22 Post comment in-progress check failed: sawBusy=%v, commentPosts=%d (want 1), idleAgain=%v", sawBusy, commentPosts, idleAgain))
+				}
 				if hasEditComment, _, _ := detailPage.Has(`button[aria-label="Edit comment"]`); hasEditComment {
 					res.Assertions = append(res.Assertions, "Posted Markdown comment renders formatted HTML and exposes inline 'Edit' action")
 				}
