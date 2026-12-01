@@ -38,7 +38,7 @@ var (
 func Init(ctx context.Context, cfg *config.Config) (func(context.Context) error, error) {
 	res, err := resource.New(ctx,
 		resource.WithAttributes(
-			semconv.ServiceNameKey.String("jynko"),
+			semconv.ServiceNameKey.String("jynko-plan"),
 			semconv.ServiceVersionKey.String("0.1.0"),
 			attribute.String("cloud.provider", "gcp"),
 			attribute.String("cloud.platform", "gcp_cloud_run"),
