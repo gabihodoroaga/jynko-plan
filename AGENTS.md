@@ -20,7 +20,7 @@ This file is the canonical reference for AI coding agents working on **Jynko**, 
    - Every project-scoped route (`/api/v1/projects/:projectId/...`) must enforce the user's `ProjectRole` stored in `projects/{projectId}/members/{userId}`.
    - Wiki pages (`Page`) do **not** have a separate `AccessLevel` field—page visibility and editing strictly follow the parent project's RBAC (`VIEWER` reads, `MEMBER`/`ADMIN` edits, `IsLocked` prevents edits while locked).
 5. **UI/UX — Jynko Editorial Swiss (Direction C) Design System, Yoko Stroke Icons & Two-Section Shell (`Work` & `Wiki`)**:
-   - Follow [DESIGN.md](file:///Users/gabrielhodoroaga/Projects/github/gabihodoroaga/jynko/DESIGN.md) for all frontend styling, tokens, typography, icons, and component geometry:
+   - Follow [DESIGN.md](./DESIGN.md) for all frontend styling, tokens, typography, icons, and component geometry:
      - Strictly light-mode Editorial Swiss palette: pure `#FFFFFF` primary canvas (`--bg`), `#FCFCFD` chrome bars (`--bg-bar`), `#F9FAFB` secondary panel/lanes (`--bg-sub`), `1px` hairlines (`#D1D5DB` / `#ECEEF2`), **zero drop shadows** (`box-shadow: none`), architectural micro-corners (`3px` pills, `4px` controls/cards, `6px` dialogs), and Faded Cobalt (`#3B5BDB` / `#EDF2FF`) accents.
      - **Sentence case everywhere** (no `UPPERCASE` headers, columns, or pills—except project key prefixes) and **zero OS emojis** in UI chrome—use calibrated **Yoko Stroke** SVGs via `<app-yoko-icon>`.
    - **Two Primary Sections (`Work` and `Wiki`)**:
@@ -54,7 +54,7 @@ This file is the canonical reference for AI coding agents working on **Jynko**, 
 
 ### Frontend (`/frontend`)
 - **Framework**: Angular 18+ (Standalone Components, Angular Signals, Angular CDK `@angular/cdk/drag-drop`)
-- **Styling**: Tailwind CSS + Editorial Swiss CSS tokens (`styles.css`, `tailwind.config.js`) and Yoko Stroke SVG icons (`src/app/shared/icons/`) — see [DESIGN.md](file:///Users/gabrielhodoroaga/Projects/github/gabihodoroaga/jynko/DESIGN.md)
+- **Styling**: Tailwind CSS + Editorial Swiss CSS tokens (`styles.css`, `tailwind.config.js`) and Yoko Stroke SVG icons (`src/app/shared/icons/`) — see [DESIGN.md](./DESIGN.md)
 - **Structure**:
   - `src/app/core/`: `guards/`, `interceptors/`, `models/`, `services/` (`api`, `auth`, `project`, `work-item`, `page`, `sticky`, `settings`)
   - `src/app/features/work-items/`: `work-items-shell`, `work-item-list`, `work-item-board`, `work-item-calendar`, `work-item-timeline`, `work-item-spreadsheet`, `work-item-detail-drawer`
@@ -94,7 +94,7 @@ All project data lives under `projects/{projectId}`:
 
 ### Angular Frontend
 - Use **Standalone Components** (`standalone: true`) and **Angular Signals** (`signal`, `computed`) for reactive state in services and components.
-- Follow the Editorial Swiss design tokens, Sentence-case rules, and Yoko Stroke icon standards in [DESIGN.md](file:///Users/gabrielhodoroaga/Projects/github/gabihodoroaga/jynko/DESIGN.md), and the domain enum values from [docs/ARCHITECTURE.md](file:///Users/gabrielhodoroaga/Projects/github/gabihodoroaga/jynko/docs/ARCHITECTURE.md):
+- Follow the Editorial Swiss design tokens, Sentence-case rules, and Yoko Stroke icon standards in [DESIGN.md](./DESIGN.md), and the domain enum values from [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md):
   - Status values: `BACKLOG`, `TODO`, `IN_PROGRESS`, `IN_REVIEW`, `DONE`, `CANCELLED`
   - Priority values: `NONE`, `LOW`, `MEDIUM`, `HIGH`, `URGENT`
 - Respect RBAC in the UI: disable or hide mutation controls when the current user's project role is `VIEWER`, and restrict project settings / member management to `ADMIN`.
@@ -173,5 +173,5 @@ DELETED_PROJECT_RETENTION_DAYS=30
 
 ## 6. Reference Documentation
 
-- Always consult [DESIGN.md](file:///Users/gabrielhodoroaga/Projects/github/gabihodoroaga/jynko/DESIGN.md) whenever creating, modifying, or reviewing frontend UI components, CSS tokens, Tailwind utilities, typography, or icons.
-- Always consult [docs/ARCHITECTURE.md](file:///Users/gabrielhodoroaga/Projects/github/gabihodoroaga/jynko/docs/ARCHITECTURE.md) for full domain struct definitions, API endpoint specifications, and Firestore schemas.
+- Always consult [DESIGN.md](./DESIGN.md) whenever creating, modifying, or reviewing frontend UI components, CSS tokens, Tailwind utilities, typography, or icons.
+- Always consult [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) for full domain struct definitions, API endpoint specifications, and Firestore schemas.

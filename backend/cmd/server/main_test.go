@@ -83,7 +83,7 @@ func TestRouter_MCPEndpointBehindCloudRunIAP(t *testing.T) {
 		t.Fatalf("failed to write dummy index.html: %v", err)
 	}
 
-	saEmail := "jynko-scion-agent@aparaturafiscala-178410.iam.gserviceaccount.com"
+	saEmail := "jynko-scion-agent@example-gcp-project.iam.gserviceaccount.com"
 	saSub := "109876543210987654321"
 	projRepo := &stubProjectRepo{
 		members: map[string]*model.ProjectMember{
@@ -99,7 +99,7 @@ func TestRouter_MCPEndpointBehindCloudRunIAP(t *testing.T) {
 		Env:                config.EnvPrd,
 		RawEnv:             config.EnvPrd,
 		DisableDevAuth:     true,
-		GoogleCloudProject: "aparaturafiscala-178410",
+		GoogleCloudProject: "example-gcp-project",
 		IAPAudience:        "/projects/12345/locations/europe-west3/services/jynko-plan-prd",
 		IAPRequireJWT:      true,
 		StaticDir:          staticDir,
@@ -169,7 +169,7 @@ func TestRouter_MCPEndpointBehindCloudRunIAP(t *testing.T) {
 	doAuthMCP := func(body string) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(http.MethodPost, "/mcp", bytes.NewBufferString(body))
 		r.RemoteAddr = "127.0.0.1:12345"
-		r.Host = "jynko-plan-prd-d2lb6vh75a-ey.a.run.app"
+		r.Host = "jynko-plan-prd-example.a.run.app"
 		r.Header.Set("Content-Type", "application/json")
 		r.Header.Set("X-Goog-IAP-JWT-Assertion", "valid-sa-token")
 		rec := httptest.NewRecorder()

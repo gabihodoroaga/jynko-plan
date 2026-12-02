@@ -265,7 +265,7 @@ IAP_SETTINGS_FILE=iap-settings.yaml \
    ```
 
 ### Option B: Triggers from GitHub (Cloud Build 2nd Gen)
-Follow the exact same 3-trigger structure (`^dev$` for `dev`, `^stg$` for `stg`, `^main$` for `prd`) using `gcloud builds triggers create github --repo-name="jynko-plan" --repo-owner="gabihodoroaga" ...`.
+Follow the exact same 3-trigger structure (`^dev$` for `dev`, `^stg$` for `stg`, `^main$` for `prd`) using `gcloud builds triggers create github --repo-name="jynko-plan" --repo-owner="YOUR_GITHUB_USERNAME" ...`.
 
 ### Validating Deployed `dev` and `stg` Environments with Go-Rod E2E
 Once `programmaticClients` is configured on `jynko-plan-dev` and `jynko-plan-stg` via `iap-settings.yaml`, both developers and AI coding agents can run the full 15-suite Go-Rod E2E validator directly against the live Cloud Run URL:
@@ -337,7 +337,7 @@ By default, Cloud Run IAP provisions a Google-managed OAuth client. While conven
 3. **CORS Preflight Support**: Allows unauthenticated browser preflight (`OPTIONS`) requests to reach the backend without being blocked by IAP.
 
 ##### 1. Prepare `iap-settings.yaml`
-A template is provided in [`deploy/iap-settings.yaml.template`](file:///Users/gabrielhodoroaga/Projects/github/gabihodoroaga/jynko/deploy/iap-settings.yaml.template). Create `iap-settings.yaml`:
+A template is provided in [`deploy/iap-settings.yaml.template`](../deploy/iap-settings.yaml.template). Create `iap-settings.yaml`:
 
 ```yaml
 accessSettings:

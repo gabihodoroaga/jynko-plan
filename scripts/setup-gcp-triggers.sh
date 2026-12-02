@@ -9,7 +9,7 @@
 #   3. prd : ^main$  -> trigger: jynko-plan-prd  -> Cloud Run: jynko-plan-prd
 #
 # Usage:
-#   PROJECT_ID=aparaturafiscala-178410 ./scripts/setup-gcp-triggers.sh
+#   PROJECT_ID=your-gcp-project-id ./scripts/setup-gcp-triggers.sh
 #
 # Optional overrides:
 #   REGION=europe-west3
@@ -23,8 +23,7 @@
 # ==============================================================================
 set -euo pipefail
 
-# Canonical base name (intentionally NOT reading $SERVICE_NAME from shell env so
-# legacy exports like SERVICE_NAME=jynko-plan-app never produce jynko-plan-app-*).
+# Canonical base name (intentionally NOT reading $SERVICE_NAME from shell env).
 readonly SERVICE_BASE="jynko-plan"
 
 PROJECT_ID="${PROJECT_ID:-$(gcloud config get-value project 2>/dev/null || true)}"
@@ -46,15 +45,6 @@ PROJECT_NUM="$(gcloud projects describe "${PROJECT_ID}" --format='value(projectN
 BUILDER_SA_RESOURCE="projects/${PROJECT_ID}/serviceAccounts/${BUILDER_SA}@${PROJECT_ID}.iam.gserviceaccount.com"
 
 echo "==> Project: ${PROJECT_ID} (#${PROJECT_NUM}), Region: ${REGION}, Base: ${SERVICE_BASE}"
-
-# Clean up any legacy misnamed triggers (jynko-plan-app-*) if present
-for env_name in dev stg prd; do
-  legacy_trigger="jynko-plan-app-${env_name}"
-  if gcloud builds triggers describe "${legacy_trigger}" --project="${PROJECT_ID}" --region="${REGION}" >/dev/null 2>&1; then
-    echo "==> Deleting misnamed trigger '${legacy_trigger}' in ${REGION}..."
-    gcloud builds triggers delete "${legacy_trigger}" --project="${PROJECT_ID}" --region="${REGION}" --quiet
-  fi
-done
 
 upsert_csr_trigger() {
   local env_name="$1"

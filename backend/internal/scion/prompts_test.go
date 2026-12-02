@@ -13,20 +13,20 @@ func TestRenderPromptAndRepoParsing(t *testing.T) {
 		ItemKey:         "HODO-12",
 		ItemTitle:       "Implement Scion commands",
 		ItemDescription: "Support /implement and /review",
-		RepoURL:         "https://github.com/gabihodoroaga/jynko.git",
+		RepoURL:         "https://github.com/example-org/jynko.git",
 		BaseBranch:      "dev",
 		Command:         "implement",
 		Instructions:    "Keep changes focused",
-		UserName:        "Gabriel",
-		UserEmail:       "gabriel@example.com",
+		UserName:        "Alice",
+		UserEmail:       "alice@example.com",
 	}
 
 	rendered := RenderPrompt(DefaultImplementPrompt, vars)
 	expectedSubstrings := []string{
 		"HODO-12",
 		"hodo (proj-jynko-core)",
-		"Gabriel <gabriel@example.com>",
-		"https://github.com/gabihodoroaga/jynko.git",
+		"Alice <alice@example.com>",
+		"https://github.com/example-org/jynko.git",
 		"feat/hodo-12",
 		"Keep changes focused",
 	}
@@ -36,16 +36,16 @@ func TestRenderPromptAndRepoParsing(t *testing.T) {
 		}
 	}
 
-	owner, name := ParseRepoOwnerAndName("git@github.com:gabihodoroaga/jynko-plan.git")
-	if owner != "gabihodoroaga" || name != "jynko-plan" {
-		t.Errorf("ParseRepoOwnerAndName SSH = (%q, %q), want (gabihodoroaga, jynko-plan)", owner, name)
+	owner, name := ParseRepoOwnerAndName("git@github.com:example-org/jynko-plan.git")
+	if owner != "example-org" || name != "jynko-plan" {
+		t.Errorf("ParseRepoOwnerAndName SSH = (%q, %q), want (example-org, jynko-plan)", owner, name)
 	}
 
 	custom := RenderPrompt("{{repo_owner}}/{{repo_name}} -> {{feature_branch}}", PromptVars{
 		ItemKey: "PLAN-7",
-		RepoURL: "https://jynko-git.example.com/git/gabriel/jynko-plan",
+		RepoURL: "https://jynko-git.example.com/git/alice/jynko-plan",
 	})
-	if custom != "gabriel/jynko-plan -> feat/plan-7" {
+	if custom != "alice/jynko-plan -> feat/plan-7" {
 		t.Errorf("custom RenderPrompt = %q", custom)
 	}
 
