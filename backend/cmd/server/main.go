@@ -304,7 +304,7 @@ func SetupRouterWithOptions(
 	r := gin.New()
 	_ = r.SetTrustedProxies(nil)
 	r.Use(
-		telemetry.GinTracingMiddleware("jynko"),
+		telemetry.GinTracingMiddleware("jynko-plan"),
 		telemetry.HTTPMetricsMiddleware(),
 		middleware.StructuredLogger(cfg.GoogleCloudProject),
 		middleware.StructuredRecovery(cfg.GoogleCloudProject),

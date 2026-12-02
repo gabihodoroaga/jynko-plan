@@ -286,7 +286,7 @@ func TestHTTPHandler_AuthenticationAndPerCallerRBAC(t *testing.T) {
 }
 
 func TestHTTPHandler_CloudRunStatelessAndServiceAccount(t *testing.T) {
-	saEmail := "jynko-scion-agent@aparaturafiscala-178410.iam.gserviceaccount.com"
+	saEmail := "jynko-scion-agent@example-gcp-project.iam.gserviceaccount.com"
 	saSub := "109876543210987654321"
 
 	projRepo := &testProjectRepo{
@@ -331,7 +331,7 @@ func TestHTTPHandler_CloudRunStatelessAndServiceAccount(t *testing.T) {
 	doMCP := func(body string) *httptest.ResponseRecorder {
 		req := httptest.NewRequest(http.MethodPost, "/mcp", bytes.NewBufferString(body))
 		req.RemoteAddr = "127.0.0.1:12345"
-		req.Host = "jynko-plan-prd-d2lb6vh75a-ey.a.run.app"
+		req.Host = "jynko-plan-prd-example.a.run.app"
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("Authorization", "Bearer sa-oidc-jwt")
 		w := httptest.NewRecorder()

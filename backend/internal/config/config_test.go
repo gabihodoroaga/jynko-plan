@@ -210,14 +210,14 @@ func TestScionConfig(t *testing.T) {
 		t.Fatalf("expected Scion defaults global / jynko-dev, got %q / %q", cfgEmpty.ScionDefaultProjectSlug, cfgEmpty.ScionDefaultTemplate)
 	}
 
-	_ = os.Setenv("SCION_HUB_URL", "https://scion.aparaturafiscala.ro/")
+	_ = os.Setenv("SCION_HUB_URL", "https://scion.example.com/")
 	_ = os.Setenv("SCION_HUB_TOKEN", "scion_pat_secret")
 	_ = os.Setenv("SCION_IAP_AUDIENCE", "12345.apps.googleusercontent.com")
 	cfgSet := Load()
 	if !cfgSet.IsScionConfigured() {
 		t.Fatalf("expected IsScionConfigured() == true when URL and token are set")
 	}
-	if cfgSet.ScionHubURL != "https://scion.aparaturafiscala.ro" {
+	if cfgSet.ScionHubURL != "https://scion.example.com" {
 		t.Fatalf("expected trailing slash trimmed from ScionHubURL, got %q", cfgSet.ScionHubURL)
 	}
 }

@@ -122,10 +122,6 @@ func Load() *Config {
 		projectsCol = DeriveProjectsCollection(projectPrefix, envVal)
 	}
 
-	defaultGCPProject := ""
-	if isDev && kService == "" {
-		defaultGCPProject = "codelab1-244421"
-	}
 	iapAudience := getEnv("IAP_AUDIENCE", "")
 
 	defaultGCSPrefix := ""
@@ -146,7 +142,7 @@ func Load() *Config {
 		DisableDevAuth:              !allowDevAuth,
 		ProjectPrefix:               projectPrefix,
 		ProjectsCollection:          projectsCol,
-		GoogleCloudProject:          getEnv("GOOGLE_CLOUD_PROJECT", defaultGCPProject),
+		GoogleCloudProject:          getEnv("GOOGLE_CLOUD_PROJECT", ""),
 		FirestoreDatabaseID:         getEnv("FIRESTORE_DATABASE_ID", "(default)"),
 		IAPAudience:                 iapAudience,
 		IAPRequireJWT:               getEnvBool("IAP_REQUIRE_JWT", iapAudience != ""),
