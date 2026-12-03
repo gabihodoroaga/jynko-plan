@@ -185,6 +185,9 @@ steps:
         if [ -n "$_SCION_IAP_AUDIENCE" ]; then
           ENV_VARS="$${ENV_VARS},SCION_IAP_AUDIENCE=$_SCION_IAP_AUDIENCE"
         fi
+        if [ -n "$_ENABLE_CLOUD_TRACE" ]; then
+          ENV_VARS="$${ENV_VARS},ENABLE_CLOUD_TRACE=$_ENABLE_CLOUD_TRACE"
+        fi
 
         DEPLOY_ARGS=(
           run deploy "$$SERVICE"
@@ -215,6 +218,7 @@ substitutions:
   _SCION_HUB_URL: ''
   _SCION_IAP_AUDIENCE: ''
   _SCION_HUB_TOKEN_SECRET: ''
+  _ENABLE_CLOUD_TRACE: 'false'
 
 images:
   - 'eu.gcr.io/$PROJECT_ID/$_SERVICE_NAME:$SHORT_SHA'

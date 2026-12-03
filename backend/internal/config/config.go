@@ -157,7 +157,7 @@ func Load() *Config {
 		LocalStorageDir:             getEnv("LOCAL_STORAGE_DIR", "data/attachments"),
 		LogLevel:                    getEnv("LOG_LEVEL", "info"),
 		LogFormat:                   getEnv("LOG_FORMAT", defaultLogFormat),
-		EnableCloudTrace:            getEnvBool("ENABLE_CLOUD_TRACE", isPrd),
+		EnableCloudTrace:            getEnvBool("ENABLE_CLOUD_TRACE", false),
 		EnableCloudMetrics:          getEnvBool("ENABLE_CLOUD_METRICS", isPrd),
 		EnablePrometheusMetrics:     getEnvBool("ENABLE_PROMETHEUS_METRICS", true),
 		OTelSampleRatio:             getEnvFloat("OTEL_SAMPLE_RATIO", 1.0),

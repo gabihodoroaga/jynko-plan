@@ -59,6 +59,9 @@ upsert_csr_trigger() {
   if [ -n "${ATTACHMENTS_BUCKET}" ]; then
     subs="${subs},_ATTACHMENTS_GCS_BUCKET=${ATTACHMENTS_BUCKET}"
   fi
+  if [ "${env_name}" = "prd" ]; then
+    subs="${subs},_ENABLE_CLOUD_TRACE=true"
+  fi
 
   if gcloud builds triggers describe "${trigger_name}" --project="${PROJECT_ID}" --region="${REGION}" >/dev/null 2>&1; then
     if [ "${RECREATE_TRIGGERS}" = "true" ]; then
