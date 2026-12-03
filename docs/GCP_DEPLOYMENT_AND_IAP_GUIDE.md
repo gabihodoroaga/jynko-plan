@@ -261,7 +261,7 @@ IAP_SETTINGS_FILE=iap-settings.yaml \
      --build-config="cloudbuild.yaml" \
      --region=$REGION \
      --service-account="projects/${PROJECT_ID}/serviceAccounts/${BUILDER_SA}@${PROJECT_ID}.iam.gserviceaccount.com" \
-     --substitutions=_ENV_PREFIX=prd,_REGION=$REGION,_SERVICE_NAME=$SERVICE_BASE,_SERVICE_ACCOUNT=$RUNNER_SA,_IAP_AUDIENCE=/projects/${PROJECT_NUM}/locations/${REGION}/services/${SERVICE_BASE}-prd
+     --substitutions=_ENV_PREFIX=prd,_REGION=$REGION,_SERVICE_NAME=$SERVICE_BASE,_SERVICE_ACCOUNT=$RUNNER_SA,_IAP_AUDIENCE=/projects/${PROJECT_NUM}/locations/${REGION}/services/${SERVICE_BASE}-prd,_ENABLE_CLOUD_TRACE=true
    ```
 
 ### Option B: Triggers from GitHub (Cloud Build 2nd Gen)
