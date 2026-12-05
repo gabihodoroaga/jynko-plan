@@ -1,23 +1,32 @@
-# Jynko — Open-Source Project Management & Knowledge Platform
+# Jynko Plan
 
-**Jynko** is a high-performance, open-source project management and wiki platform. It combines structured project tracking (Work Items across 5 views, Sub-Items, Cycles, Epics, Modules, Labels, Stickies, and Comments) with a hierarchical Markdown Block Wiki.
+**Jynko Plan** (`jynko-plan`) is an open-source project management and knowledge base platform. It combines structured work tracking with a hierarchical Markdown wiki, and it works with Scion AI coding agents: you can hand a work item to an agent straight from its comments and follow its progress on the item.
 
 ---
 
-## Architecture Highlights
+## Features
 
-- **No Workspaces**: `Project` (`projects/{projectId}`) is the top-level tenant, permission boundary, and Firestore root collection.
-- **Google Cloud IAP / OIDC Authentication**: Validates `X-Goog-Authenticated-User-Id` and `X-Goog-Authenticated-User-Email` headers (with a configurable `ENV=development` local identity switcher).
-- **Live GCP Firestore Persistence**: Direct connection to Google Cloud Firestore (`cloud.google.com/go/firestore`) with atomic transaction sequence generation (`JYNKO-1`, `JYNKO-2`).
-- **Per-Project RBAC (`ADMIN`, `MEMBER`, `VIEWER`)**: Enforced across all project routes and Wiki pages.
-- **Light Mode UI (`slate-50`)**: Built with Angular 18+ Standalone Components, Angular Signals, Angular CDK Drag-and-Drop, and Tailwind CSS.
-- **All 5 Work Item Views**:
-  1. **List** (Grouped high-density rows)
-  2. **Board** (Kanban drag-and-drop columns)
-  3. **Calendar** (Monthly due/start date schedule grid)
-  4. **Timeline** (Gantt duration bars by Epic)
-  5. **Spreadsheet** (Inline-editable tabular grid)
-- **Markdown Block Wiki**: Nested page trees, page collections, `/` slash commands (`/h1`, `/h2`, `/todo`, `/code`, `/quote`, `/divider`), page locking, and immutable `PageVersion` revision history.
+- **Projects**: each project has its own key prefix (for example `PLAN-1`, `PLAN-2`), members and settings.
+- **Work items** with status, priority, assignee, labels, estimates, start and due dates, sub-item checklists, Markdown descriptions, comments and file attachments.
+- **Five work item views**: List, Board (Kanban drag and drop), Calendar, Timeline (Gantt) and Spreadsheet (inline editing).
+- **Planning**: Cycles (sprints), Epics and Modules.
+- **Home, My Work and Stickies** for a personal overview and quick notes.
+- **Wiki**: collections with nested page trees, a Markdown block editor with `/` slash commands, page locking and version history.
+- **Per-project access control** with `ADMIN`, `MEMBER` and `VIEWER` roles.
+- **Google Cloud IAP / OIDC sign-in**, with data stored in Google Cloud Firestore.
+- **MCP server** (`backend/cmd/mcp-server`, STDIO or SSE) that gives AI agents and desktop clients tools for projects, work items, comments, sub-items, cycles, epics, modules, stickies, wiki pages and attachments.
+
+## Scion integration
+
+When Scion is enabled for a project (**Settings -> Scion AI Agents & Slash Commands**), team members can run Scion agents from a work item's comments:
+
+- **Slash commands**: `/implement`, `/review`, `/plan`, `/fix`, `/ask` and `/stop`. A `/` menu in the comment box suggests them.
+- **Agent selection**: `--agent=<id|slug|auto>` reuses an existing agent or picks one automatically, and `--new` creates a new one. `--harness` and `--model` choose the harness and model; the model can be a size alias (`small`, `medium`, `large`, `extra-large`) or a concrete model ID.
+- **Project defaults**: default Git repository and base branch, Scion project and template, harness and model for implementation and review, and the prompt templates sent to agents.
+- **Agent status on the work item**: each item shows the agents working on it (implementation and review), their current status and a link to the agent in Scion.
+- **Feedback loop**: agents use the MCP tools to read the ticket and its attachments, move it through the workflow, post their results as comments and link the pull requests they open.
+
+See [Scion slash commands and model selection](./docs/SCION_SLASH_COMMANDS.md) for the full command reference.
 
 ---
 
@@ -50,4 +59,3 @@ Open `http://localhost:4200` in your browser.
 
 - [Architecture Specification (`docs/ARCHITECTURE.md`)](./docs/ARCHITECTURE.md)
 - [Scion Slash Commands & Model Selection (`docs/SCION_SLASH_COMMANDS.md`)](./docs/SCION_SLASH_COMMANDS.md)
-- [AI Coding Agent Guide (`AGENTS.md`)](./AGENTS.md)
