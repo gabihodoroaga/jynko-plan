@@ -46,6 +46,7 @@ type DispatchSummary struct {
 	AgentName string `json:"agent_name,omitempty"`
 	AgentURL  string `json:"agent_url,omitempty"`
 	Harness   string `json:"harness,omitempty"`
+	Model     string `json:"model,omitempty"`
 	Error     string `json:"error,omitempty"`
 }
 
@@ -229,6 +230,7 @@ func (o *ScionOrchestrator) Execute(
 
 	case scion.CmdImplement, scion.CmdPlan, scion.CmdFix, scion.CmdAsk:
 		harness := nonEmptyOrDefault(parsed.Harness, nonEmptyOrDefault(settings.ImplementHarness, "claude"))
+		modelName := nonEmptyOrDefault(parsed.Model, strings.TrimSpace(settings.ImplementModel))
 		tmpl := nonEmptyOrDefault(settings.ImplementPromptTemplate, scion.DefaultImplementPrompt)
 		if parsed.Command == scion.CmdPlan || parsed.Command == scion.CmdFix || parsed.Command == scion.CmdAsk {
 			tmpl = nonEmptyOrDefault(settings.FollowupPromptTemplate, scion.DefaultFollowupPrompt)
@@ -248,43 +250,48 @@ func (o *ScionOrchestrator) Execute(
 		}
 
 		agent, action, err := o.dispatchToAgent(ctx, dispatchParams{
-			TargetID:     targetID,
-			StrictTarget: explicitTarget != "",
-			ForceNew:     parsed.NewAgent,
-			AutoSelect:   parsed.AutoAgent,
-			ExcludeIDs:   []string{item.ReviewAgentID},
-			DefaultSlug:  fmt.Sprintf("impl-%s", strings.ToLower(item.Key)),
-			ProjectSlug:  projectSlug,
-			Template:     templateName,
-			Harness:      harness,
-			Prompt:       prompt,
-			ProjectID:    proj.ID,
-			User:         user,
+			TargetID:      targetID,
+			StrictTarget:  explicitTarget != "",
+			ForceNew:      parsed.NewAgent,
+			AutoSelect:    parsed.AutoAgent,
+			ExcludeIDs:    []string{item.ReviewAgentID},
+			DefaultSlug:   fmt.Sprintf("impl-%s", strings.ToLower(item.Key)),
+			ProjectSlug:   projectSlug,
+			Template:      templateName,
+			Harness:       harness,
+			Model:         modelName,
+			ExplicitModel: strings.TrimSpace(parsed.Model) != "",
+			Prompt:        prompt,
+			ProjectID:     proj.ID,
+			User:          user,
 		})
 		if err != nil {
 			summary.OK = false
 			summary.Error = err.Error()
 			sysBody = fmt.Sprintf("Failed to dispatch `/%s` to Scion Hub: %s", parsed.Command, err.Error())
 		} else {
+			effectiveModel := nonEmptyOrDefault(modelName, agent.Model)
 			summary.Action = action
 			summary.AgentID = agent.ID
 			summary.AgentName = agent.Name
 			summary.AgentURL = o.agentWebURL(agent.ID)
 			summary.Harness = harness
+			summary.Model = effectiveModel
 
 			// Bind as implementation agent unless user explicitly targeted the bound review agent
 			if explicitTarget == "" || explicitTarget != item.ReviewAgentID {
 				item.ImplAgentID = agent.ID
 				item.ImplAgentName = agent.Name
 				item.ImplAgentHarness = harness
+				item.ImplAgentModel = effectiveModel
 				_ = o.itemSvc.SaveItem(ctx, item)
 			}
-			sysBody = fmt.Sprintf("Dispatched `/%s` (%s) to Scion agent **%s** (`%s`, harness: `%s`).",
-				parsed.Command, action, nonEmptyOrDefault(agent.Name, agent.ID), agent.ID, harness)
+			sysBody = formatDispatchSysBody(parsed.Command, action, agent, harness, effectiveModel)
 		}
 
 	case scion.CmdReview:
 		harness := nonEmptyOrDefault(parsed.Harness, nonEmptyOrDefault(settings.ReviewHarness, "antigravity"))
+		modelName := nonEmptyOrDefault(parsed.Model, strings.TrimSpace(settings.ReviewModel))
 		tmpl := nonEmptyOrDefault(settings.ReviewPromptTemplate, scion.DefaultReviewPrompt)
 		prompt := scion.RenderPrompt(tmpl, vars)
 
@@ -294,37 +301,41 @@ func (o *ScionOrchestrator) Execute(
 		}
 
 		agent, action, err := o.dispatchToAgent(ctx, dispatchParams{
-			TargetID:     targetID,
-			StrictTarget: explicitTarget != "",
-			ForceNew:     parsed.NewAgent,
-			AutoSelect:   parsed.AutoAgent,
-			ExcludeIDs:   []string{item.ImplAgentID},
-			DefaultSlug:  fmt.Sprintf("rev-%s", strings.ToLower(item.Key)),
-			ProjectSlug:  projectSlug,
-			Template:     templateName,
-			Harness:      harness,
-			Prompt:       prompt,
-			ProjectID:    proj.ID,
-			User:         user,
+			TargetID:      targetID,
+			StrictTarget:  explicitTarget != "",
+			ForceNew:      parsed.NewAgent,
+			AutoSelect:    parsed.AutoAgent,
+			ExcludeIDs:    []string{item.ImplAgentID},
+			DefaultSlug:   fmt.Sprintf("rev-%s", strings.ToLower(item.Key)),
+			ProjectSlug:   projectSlug,
+			Template:      templateName,
+			Harness:       harness,
+			Model:         modelName,
+			ExplicitModel: strings.TrimSpace(parsed.Model) != "",
+			Prompt:        prompt,
+			ProjectID:     proj.ID,
+			User:          user,
 		})
 		if err != nil {
 			summary.OK = false
 			summary.Error = err.Error()
 			sysBody = fmt.Sprintf("Failed to dispatch `/review` to Scion Hub: %s", err.Error())
 		} else {
+			effectiveModel := nonEmptyOrDefault(modelName, agent.Model)
 			summary.Action = action
 			summary.AgentID = agent.ID
 			summary.AgentName = agent.Name
 			summary.AgentURL = o.agentWebURL(agent.ID)
 			summary.Harness = harness
+			summary.Model = effectiveModel
 
 			item.ReviewAgentID = agent.ID
 			item.ReviewAgentName = agent.Name
 			item.ReviewAgentHarness = harness
+			item.ReviewAgentModel = effectiveModel
 			_ = o.itemSvc.SaveItem(ctx, item)
 
-			sysBody = fmt.Sprintf("Dispatched `/review` (%s) to Scion agent **%s** (`%s`, harness: `%s`).",
-				action, nonEmptyOrDefault(agent.Name, agent.ID), agent.ID, harness)
+			sysBody = formatDispatchSysBody("review", action, agent, harness, effectiveModel)
 		}
 	}
 
@@ -349,23 +360,38 @@ type dispatchParams struct {
 	// AutoSelect (`--agent auto`) additionally allows reusing an idle Hub agent with a matching harness.
 	AutoSelect bool
 	// ExcludeIDs are agents that must not be picked during auto-selection (e.g. the item's other bound agent).
-	ExcludeIDs  []string
-	DefaultSlug string
-	ProjectSlug string
-	Template    string
-	Harness     string
-	Prompt      string
-	ProjectID   string
-	User        model.UserContext
+	ExcludeIDs    []string
+	DefaultSlug   string
+	ProjectSlug   string
+	Template      string
+	Harness       string
+	Model         string
+	ExplicitModel bool
+	Prompt        string
+	ProjectID     string
+	User          model.UserContext
+}
+
+func formatDispatchSysBody(command, action string, agent *scion.Agent, harness, model string) string {
+	if model != "" {
+		return fmt.Sprintf("Dispatched `/%s` (%s) to Scion agent **%s** (`%s`, harness: `%s`, model: `%s`).",
+			command, action, nonEmptyOrDefault(agent.Name, agent.ID), agent.ID, harness, model)
+	}
+	return fmt.Sprintf("Dispatched `/%s` (%s) to Scion agent **%s** (`%s`, harness: `%s`).",
+		command, action, nonEmptyOrDefault(agent.Name, agent.ID), agent.ID, harness)
 }
 
 func (o *ScionOrchestrator) dispatchToAgent(ctx context.Context, p dispatchParams) (*scion.Agent, string, error) {
 	if !p.ForceNew && p.TargetID != "" {
+		if p.ExplicitModel && p.Model != "" {
+			// Best-effort model update on existing agent when --model is explicitly passed.
+			_ = o.client.UpdateAgentModel(ctx, p.TargetID, p.Model)
+		}
 		err := o.client.EnsureRunningAndSendMessage(ctx, p.TargetID, p.Prompt)
 		if err == nil {
 			agent, getErr := o.client.GetAgent(ctx, p.TargetID)
 			if getErr != nil || agent == nil {
-				agent = &scion.Agent{ID: p.TargetID, Name: p.TargetID, Harness: p.Harness}
+				agent = &scion.Agent{ID: p.TargetID, Name: p.TargetID, Harness: p.Harness, Model: p.Model}
 			}
 			return agent, "messaged", nil
 		}
@@ -378,6 +404,9 @@ func (o *ScionOrchestrator) dispatchToAgent(ctx context.Context, p dispatchParam
 	// idle agent with the same harness) so repeated dispatches do not spawn duplicates.
 	if !p.ForceNew && !p.StrictTarget {
 		if existing := o.findReusableAgent(ctx, p); existing != nil {
+			if p.ExplicitModel && p.Model != "" {
+				_ = o.client.UpdateAgentModel(ctx, existing.ID, p.Model)
+			}
 			if err := o.client.EnsureRunningAndSendMessage(ctx, existing.ID, p.Prompt); err == nil {
 				return existing, "messaged", nil
 			}
@@ -408,6 +437,7 @@ func (o *ScionOrchestrator) dispatchToAgent(ctx context.Context, p dispatchParam
 		Config: &scion.AgentConfig{
 			Harness:       p.Harness,
 			HarnessConfig: p.Harness,
+			Model:         p.Model,
 			Env:           env,
 		},
 	})

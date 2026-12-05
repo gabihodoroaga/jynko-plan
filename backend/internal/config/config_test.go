@@ -221,3 +221,30 @@ func TestScionConfig(t *testing.T) {
 		t.Fatalf("expected trailing slash trimmed from ScionHubURL, got %q", cfgSet.ScionHubURL)
 	}
 }
+
+func TestAllowedOIDCAudiencesConfig(t *testing.T) {
+	defer func() {
+		_ = os.Unsetenv("ALLOWED_OIDC_AUDIENCES")
+	}()
+
+	_ = os.Unsetenv("ALLOWED_OIDC_AUDIENCES")
+	cfgEmpty := Load()
+	if len(cfgEmpty.AllowedOIDCAudiences) != 0 {
+		t.Fatalf("expected empty AllowedOIDCAudiences when unset, got %v", cfgEmpty.AllowedOIDCAudiences)
+	}
+
+	_ = os.Setenv("ALLOWED_OIDC_AUDIENCES", " http://jynko-plan.jynko-plan.svc.cluster.local , , https://internal.example.com , http://jynko-plan.jynko-plan.svc.cluster.local ")
+	cfgSet := Load()
+	want := []string{
+		"http://jynko-plan.jynko-plan.svc.cluster.local",
+		"https://internal.example.com",
+	}
+	if len(cfgSet.AllowedOIDCAudiences) != len(want) {
+		t.Fatalf("expected %d AllowedOIDCAudiences, got %v", len(want), cfgSet.AllowedOIDCAudiences)
+	}
+	for i := range want {
+		if cfgSet.AllowedOIDCAudiences[i] != want[i] {
+			t.Fatalf("AllowedOIDCAudiences[%d] = %q, want %q", i, cfgSet.AllowedOIDCAudiences[i], want[i])
+		}
+	}
+}

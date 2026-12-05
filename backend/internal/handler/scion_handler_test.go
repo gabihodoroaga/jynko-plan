@@ -235,6 +235,13 @@ func (f *fakeHubClient) StopAgent(_ context.Context, agentID string) error {
 	f.agents[agentID] = a
 	return nil
 }
+func (f *fakeHubClient) UpdateAgentModel(_ context.Context, agentID, model string) error {
+	if a, ok := f.agents[agentID]; ok {
+		a.Model = model
+		f.agents[agentID] = a
+	}
+	return nil
+}
 func (f *fakeHubClient) SendMessage(_ context.Context, agentID, messageText string, _ bool) error {
 	f.messaged = append(f.messaged, agentID+":"+messageText)
 	return nil

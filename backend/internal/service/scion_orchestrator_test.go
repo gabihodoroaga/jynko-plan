@@ -139,6 +139,7 @@ type scionTestHubClient struct {
 	orderedAgents []scion.Agent
 	createdReqs   []scion.CreateAgentRequest
 	messagedIDs   []string
+	updatedModels map[string]string
 }
 
 func (c *scionTestHubClient) ListAgents(_ context.Context, _ string) ([]scion.Agent, error) {
@@ -179,6 +180,17 @@ func (c *scionTestHubClient) StartAgent(_ context.Context, agentID string) (*sci
 	return &a, nil
 }
 func (c *scionTestHubClient) StopAgent(_ context.Context, _ string) error { return nil }
+func (c *scionTestHubClient) UpdateAgentModel(_ context.Context, agentID, model string) error {
+	if c.updatedModels == nil {
+		c.updatedModels = map[string]string{}
+	}
+	c.updatedModels[agentID] = model
+	if a, ok := c.agents[agentID]; ok {
+		a.Model = model
+		c.agents[agentID] = a
+	}
+	return nil
+}
 func (c *scionTestHubClient) SendMessage(_ context.Context, agentID, _ string, _ bool) error {
 	if _, ok := c.agents[agentID]; !ok {
 		return scion.ErrAgentNotFound
@@ -485,5 +497,73 @@ func TestScionOrchestrator_AutoAgentReusesExisting(t *testing.T) {
 	s = run(t, hub, orch, "/implement --new", "")
 	if !s.OK || s.Action != "created" {
 		t.Fatalf("expected --new to create, got %+v", s)
+	}
+}
+
+func TestScionOrchestrator_ModelSelection(t *testing.T) {
+	ctx := context.Background()
+	user := model.UserContext{UserID: "u-1", Name: "Alice", Email: "alice@example.com"}
+
+	// 1. /implement --model=large populates CreateAgentRequest.Config.Model and dispatch comment
+	orch, itemRepo, hub := newScionOrchestratorTestFixture()
+	parsed := scion.ParseSlashCommand("/implement --model=large build feature")
+	pre, err := orch.Precheck(ctx, "proj-1", "item-1", parsed)
+	if err != nil {
+		t.Fatalf("Precheck failed: %v", err)
+	}
+	cmt, summary := orch.Execute(ctx, pre, user, "")
+	if !summary.OK || summary.Action != "created" || summary.Model != "large" {
+		t.Fatalf("expected created summary with model=large, got %+v", summary)
+	}
+	if len(hub.createdReqs) != 1 || hub.createdReqs[0].Config == nil || hub.createdReqs[0].Config.Model != "large" {
+		t.Fatalf("expected CreateAgentRequest.Config.Model == large, got %+v", hub.createdReqs)
+	}
+	if itemRepo.items["item-1"].ImplAgentModel != "large" {
+		t.Fatalf("expected ImplAgentModel == large, got %q", itemRepo.items["item-1"].ImplAgentModel)
+	}
+	if cmt == nil || !strings.Contains(cmt.Body, "model: `large`") {
+		t.Fatalf("expected dispatch comment to include model, got %+v", cmt)
+	}
+
+	// 2. /review --model "Gemini 4 Argon (Medium)" populates CreateAgentRequest.Config.Model
+	orch, itemRepo, hub = newScionOrchestratorTestFixture()
+	parsed = scion.ParseSlashCommand(`/review --model "Gemini 4 Argon (Medium)" check PR`)
+	pre, err = orch.Precheck(ctx, "proj-1", "item-1", parsed)
+	if err != nil {
+		t.Fatalf("Precheck failed: %v", err)
+	}
+	_, summary = orch.Execute(ctx, pre, user, "")
+	if !summary.OK || summary.Model != "Gemini 4 Argon (Medium)" {
+		t.Fatalf("expected summary.Model == Gemini 4 Argon (Medium), got %+v", summary)
+	}
+	if len(hub.createdReqs) != 1 || hub.createdReqs[0].Config == nil || hub.createdReqs[0].Config.Model != "Gemini 4 Argon (Medium)" {
+		t.Fatalf("expected CreateAgentRequest.Config.Model == Gemini 4 Argon (Medium), got %+v", hub.createdReqs)
+	}
+	if itemRepo.items["item-1"].ReviewAgentModel != "Gemini 4 Argon (Medium)" {
+		t.Fatalf("expected ReviewAgentModel == Gemini 4 Argon (Medium), got %q", itemRepo.items["item-1"].ReviewAgentModel)
+	}
+
+	// 3. Project default ImplementModel is used when --model is omitted, and overridden when --model is passed
+	orch, _, hub = newScionOrchestratorTestFixture()
+	orch.projectSvc.repo.(*scionTestProjectRepo).projects["proj-1"].Settings.ImplementModel = "medium"
+	pre, err = orch.Precheck(ctx, "proj-1", "item-1", scion.ParseSlashCommand("/plan design API"))
+	if err != nil {
+		t.Fatalf("Precheck failed: %v", err)
+	}
+	_, summary = orch.Execute(ctx, pre, user, "")
+	if !summary.OK || summary.Model != "medium" || hub.createdReqs[0].Config.Model != "medium" {
+		t.Fatalf("expected fallback to project ImplementModel=medium, got summary=%+v req=%+v", summary, hub.createdReqs)
+	}
+
+	// 4. Messaging an existing bound agent with explicit --model updates the agent model via PATCH
+	orch, itemRepo, hub = newScionOrchestratorTestFixture()
+	itemRepo.items["item-1"].ImplAgentID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+	pre, err = orch.Precheck(ctx, "proj-1", "item-1", scion.ParseSlashCommand("/fix --model=claude-opus-5-5 fix lint"))
+	if err != nil {
+		t.Fatalf("Precheck failed: %v", err)
+	}
+	_, summary = orch.Execute(ctx, pre, user, "")
+	if !summary.OK || summary.Action != "messaged" || hub.updatedModels["aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"] != "claude-opus-5-5" {
+		t.Fatalf("expected UpdateAgentModel called with claude-opus-5-5, got summary=%+v updated=%+v", summary, hub.updatedModels)
 	}
 }

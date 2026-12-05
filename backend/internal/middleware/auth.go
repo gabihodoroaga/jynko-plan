@@ -51,60 +51,51 @@ func AuthenticateHTTPRequest(
 		validator = idtoken.Validate
 	}
 
-	audience := ""
+	iapAudience := ""
+	var allowedOIDCAudiences []string
 	requireJWT := false
 	allowDev := false
 	if cfg != nil {
-		audience = strings.TrimSpace(cfg.IAPAudience)
-		requireJWT = cfg.IAPRequireJWT || audience != ""
+		iapAudience = strings.TrimSpace(cfg.IAPAudience)
+		allowedOIDCAudiences = cfg.AllowedOIDCAudiences
+		requireJWT = cfg.IAPRequireJWT || iapAudience != "" || len(allowedOIDCAudiences) > 0
 		allowDev = cfg.AllowDevAuth()
 	}
 
-	// 1. Cryptographically verify X-Goog-IAP-JWT-Assertion (or Authorization: Bearer OIDC token) whenever present.
-	jwtAssertion := strings.TrimSpace(headers.Get("X-Goog-IAP-JWT-Assertion"))
-	if jwtAssertion == "" {
-		if authHeader := strings.TrimSpace(headers.Get("Authorization")); strings.HasPrefix(strings.ToLower(authHeader), "bearer ") {
-			jwtAssertion = strings.TrimSpace(authHeader[7:])
-		}
-	}
-
-	if jwtAssertion != "" {
-		payload, err := validator(ctx, jwtAssertion, audience)
+	// 1. Cryptographically verify X-Goog-IAP-JWT-Assertion (takes precedence over Bearer; always fails closed).
+	if iapAssertion := strings.TrimSpace(headers.Get("X-Goog-IAP-JWT-Assertion")); iapAssertion != "" {
+		payload, err := validator(ctx, iapAssertion, iapAudience)
 		if err != nil {
 			return model.UserContext{}, http.StatusUnauthorized, "invalid Google Cloud IAP / OIDC JWT assertion"
 		}
-
-		sub := stripIAPPrefix(strings.TrimSpace(payload.Subject))
-		var email string
-		if rawEmail, ok := payload.Claims["email"].(string); ok {
-			email = strings.ToLower(stripIAPPrefix(strings.TrimSpace(rawEmail)))
-		}
-		var name string
-		if rawName, ok := payload.Claims["name"].(string); ok {
-			name = strings.TrimSpace(rawName)
-		}
-
-		if sub == "" && email == "" {
-			return model.UserContext{}, http.StatusUnauthorized, "verified JWT assertion missing subject and email claims"
-		}
-		if sub == "" {
-			sub = email
-		}
-		if email == "" {
-			email = sub
-		}
-		if name == "" {
-			name = deriveDisplayName(email)
-		}
-
-		return model.UserContext{
-			UserID: sub,
-			Email:  email,
-			Name:   name,
-		}, http.StatusOK, ""
+		return userContextFromPayload(payload)
 	}
 
-	// 2. If running outside dev and JWT verification is required, reject requests missing a signed JWT.
+	// 2. Cryptographically verify Authorization: Bearer <id_token> against AllowedOIDCAudiences and/or IAPAudience.
+	if bearerToken := extractBearerToken(headers.Get("Authorization")); bearerToken != "" {
+		audiences := buildBearerAudiences(allowedOIDCAudiences, iapAudience)
+		if len(audiences) == 0 && requireJWT {
+			return model.UserContext{}, http.StatusUnauthorized, "invalid Google Cloud IAP / OIDC JWT assertion"
+		}
+		if len(audiences) == 0 {
+			audiences = []string{""}
+		}
+
+		var payload *idtoken.Payload
+		for _, aud := range audiences {
+			p, err := validator(ctx, bearerToken, aud)
+			if err == nil && p != nil {
+				payload = p
+				break
+			}
+		}
+		if payload == nil {
+			return model.UserContext{}, http.StatusUnauthorized, "invalid Google Cloud IAP / OIDC JWT assertion"
+		}
+		return userContextFromPayload(payload)
+	}
+
+	// 3. If running outside dev and JWT verification is required, reject requests missing a signed JWT.
 	if !allowDev && requireJWT {
 		return model.UserContext{}, http.StatusUnauthorized, "missing X-Goog-IAP-JWT-Assertion header"
 	}
@@ -189,6 +180,67 @@ func stripIAPPrefix(val string) string {
 		return strings.TrimSpace(val[idx+1:])
 	}
 	return val
+}
+
+func extractBearerToken(authHeader string) string {
+	trimmed := strings.TrimSpace(authHeader)
+	if len(trimmed) > 7 && strings.EqualFold(trimmed[:7], "bearer ") {
+		return strings.TrimSpace(trimmed[7:])
+	}
+	return ""
+}
+
+func buildBearerAudiences(allowed []string, iapAudience string) []string {
+	seen := make(map[string]struct{}, len(allowed)+1)
+	var out []string
+	for _, raw := range allowed {
+		a := strings.TrimSpace(raw)
+		if a == "" {
+			continue
+		}
+		if _, ok := seen[a]; ok {
+			continue
+		}
+		seen[a] = struct{}{}
+		out = append(out, a)
+	}
+	if a := strings.TrimSpace(iapAudience); a != "" {
+		if _, ok := seen[a]; !ok {
+			out = append(out, a)
+		}
+	}
+	return out
+}
+
+func userContextFromPayload(payload *idtoken.Payload) (model.UserContext, int, string) {
+	sub := stripIAPPrefix(strings.TrimSpace(payload.Subject))
+	var email string
+	if rawEmail, ok := payload.Claims["email"].(string); ok {
+		email = strings.ToLower(stripIAPPrefix(strings.TrimSpace(rawEmail)))
+	}
+	var name string
+	if rawName, ok := payload.Claims["name"].(string); ok {
+		name = strings.TrimSpace(rawName)
+	}
+
+	if sub == "" && email == "" {
+		return model.UserContext{}, http.StatusUnauthorized, "verified JWT assertion missing subject and email claims"
+	}
+	if sub == "" {
+		sub = email
+	}
+	if email == "" {
+		email = sub
+	}
+	if name == "" {
+		name = deriveDisplayName(email)
+	}
+
+	return model.UserContext{
+		UserID: sub,
+		Email:  email,
+		Name:   name,
+	}, http.StatusOK, ""
 }
 
 func deriveDisplayName(email string) string {

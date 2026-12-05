@@ -954,6 +954,56 @@ import { ALL_STATUSES, Project, ProjectMember, ProjectRole, ScionDefaults } from
                     ></app-dropdown>
                   </div>
                 </div>
+
+                <div>
+                  <label for="scion-implement-model" class="block text-xs font-medium text-[#111827] mb-1">
+                    Implement model
+                  </label>
+                  <input
+                    id="scion-implement-model"
+                    type="text"
+                    name="implementModel"
+                    aria-label="Implement model"
+                    autocorrect="off"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    [ngModel]="pset.implementModel"
+                    [disabled]="!projectService.isAdmin()"
+                    (blur)="settingsService.updateActiveProjectSetting('implementModel', $any($event.target).value.trim())"
+                    placeholder="Harness default (e.g. medium, claude-opus-5-5)"
+                    class="w-full px-3 py-1.5 text-xs font-mono border border-[#D1D5DB] rounded-[4px] focus:outline-none focus:border-[#3B5BDB] disabled:bg-[#F9FAFB] disabled:text-[#6B7280]"
+                  />
+                </div>
+
+                <div>
+                  <label for="scion-review-model" class="block text-xs font-medium text-[#111827] mb-1">
+                    Review model
+                  </label>
+                  <input
+                    id="scion-review-model"
+                    type="text"
+                    name="reviewModel"
+                    aria-label="Review model"
+                    autocorrect="off"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    [ngModel]="pset.reviewModel"
+                    [disabled]="!projectService.isAdmin()"
+                    (blur)="settingsService.updateActiveProjectSetting('reviewModel', $any($event.target).value.trim())"
+                    placeholder="Harness default (e.g. large, Gemini 4 Argon (Medium))"
+                    class="w-full px-3 py-1.5 text-xs font-mono border border-[#D1D5DB] rounded-[4px] focus:outline-none focus:border-[#3B5BDB] disabled:bg-[#F9FAFB] disabled:text-[#6B7280]"
+                  />
+                </div>
+
+                <div class="sm:col-span-2 text-[11px] text-[#6B7280]">
+                  Leave blank to use the harness or template default. Portable tiers:
+                  <code class="font-mono text-[#111827]">small</code>,
+                  <code class="font-mono text-[#111827]">medium</code>,
+                  <code class="font-mono text-[#111827]">large</code>,
+                  <code class="font-mono text-[#111827]">extra-large</code>, or pass any concrete model ID via
+                  <code class="font-mono text-[#111827]">--model=&lt;value&gt;</code>. See
+                  <code class="font-mono text-[#111827]">docs/SCION_SLASH_COMMANDS.md</code>.
+                </div>
               </div>
 
               <!-- Placeholder Chips -->

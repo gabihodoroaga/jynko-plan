@@ -2777,16 +2777,18 @@ func assertScionProjectSettingsCard(page *rod.Page, res *ValidationCheckResult) 
 	hasAlwaysAutoToggle, _, _ := page.Has(`input[aria-label="Toggle always use auto Scion agent"]`)
 	hasRepo, _, _ := page.Has(`input[aria-label="Default Git Repo URL"]`)
 	hasBranch, _, _ := page.Has(`input[aria-label="Default Base Branch"]`)
+	hasImplModel, _, _ := page.Has(`input[aria-label="Implement model"]`)
+	hasRevModel, _, _ := page.Has(`input[aria-label="Review model"]`)
 	hasImplPrompt, _, _ := page.Has(`textarea[aria-label="Implement prompt template"]`)
 	hasResetImpl, _, _ := page.Has(`button[aria-label="Reset implement prompt template"]`)
 	hasResetReview, _, _ := page.Has(`button[aria-label="Reset review prompt template"]`)
 	hasResetFollowup, _, _ := page.Has(`button[aria-label="Reset follow-up prompt template"]`)
 
-	if hasCard && hasToggle && hasAlwaysAutoToggle && hasRepo && hasBranch && hasImplPrompt && hasResetImpl && hasResetReview && hasResetFollowup {
-		res.Assertions = append(res.Assertions, "Per-Project Settings renders Scion AI Agents & Slash Commands card with always-auto toggle, repo/branch/template inputs, and prompt reset buttons")
+	if hasCard && hasToggle && hasAlwaysAutoToggle && hasRepo && hasBranch && hasImplModel && hasRevModel && hasImplPrompt && hasResetImpl && hasResetReview && hasResetFollowup {
+		res.Assertions = append(res.Assertions, "Per-Project Settings renders Scion AI Agents & Slash Commands card with always-auto toggle, repo/branch/model/template inputs, and prompt reset buttons")
 	} else {
 		res.Passed = false
-		res.Errors = append(res.Errors, fmt.Sprintf("Per-Project Settings missing Scion card controls: card=%v toggle=%v alwaysAuto=%v repo=%v branch=%v implPrompt=%v resets=(%v,%v,%v)", hasCard, hasToggle, hasAlwaysAutoToggle, hasRepo, hasBranch, hasImplPrompt, hasResetImpl, hasResetReview, hasResetFollowup))
+		res.Errors = append(res.Errors, fmt.Sprintf("Per-Project Settings missing Scion card controls: card=%v toggle=%v alwaysAuto=%v repo=%v branch=%v implModel=%v revModel=%v implPrompt=%v resets=(%v,%v,%v)", hasCard, hasToggle, hasAlwaysAutoToggle, hasRepo, hasBranch, hasImplModel, hasRevModel, hasImplPrompt, hasResetImpl, hasResetReview, hasResetFollowup))
 	}
 }
 
