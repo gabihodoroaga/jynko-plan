@@ -21,6 +21,7 @@ type Config struct {
 	GoogleCloudProject      string
 	FirestoreDatabaseID     string
 	IAPAudience             string
+	AllowedOIDCAudiences    []string
 	IAPRequireJWT           bool
 	SeedOnStartup           bool
 	DevUserID               string
@@ -122,7 +123,8 @@ func Load() *Config {
 		projectsCol = DeriveProjectsCollection(projectPrefix, envVal)
 	}
 
-	iapAudience := getEnv("IAP_AUDIENCE", "")
+	iapAudience := strings.TrimSpace(getEnv("IAP_AUDIENCE", ""))
+	allowedOIDCAudiences := parseAudienceList(getEnv("ALLOWED_OIDC_AUDIENCES", ""))
 
 	defaultGCSPrefix := ""
 	if envVal == EnvDev || envVal == EnvStg {
@@ -145,6 +147,7 @@ func Load() *Config {
 		GoogleCloudProject:          getEnv("GOOGLE_CLOUD_PROJECT", ""),
 		FirestoreDatabaseID:         getEnv("FIRESTORE_DATABASE_ID", "(default)"),
 		IAPAudience:                 iapAudience,
+		AllowedOIDCAudiences:        allowedOIDCAudiences,
 		IAPRequireJWT:               getEnvBool("IAP_REQUIRE_JWT", iapAudience != ""),
 		SeedOnStartup:               getEnvBool("SEED_ON_STARTUP", isDev),
 		DevUserID:                   getEnv("DEV_USER_ID", "dev-user-1"),
@@ -194,6 +197,23 @@ func parseEmailList(raw string) []string {
 		if e := strings.ToLower(strings.TrimSpace(part)); e != "" {
 			out = append(out, e)
 		}
+	}
+	return out
+}
+
+func parseAudienceList(raw string) []string {
+	seen := make(map[string]struct{})
+	out := []string{}
+	for _, part := range strings.Split(raw, ",") {
+		a := strings.TrimSpace(part)
+		if a == "" {
+			continue
+		}
+		if _, ok := seen[a]; ok {
+			continue
+		}
+		seen[a] = struct{}{}
+		out = append(out, a)
 	}
 	return out
 }

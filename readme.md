@@ -49,4 +49,5 @@ Open `http://localhost:4200` in your browser.
 ## Documentation
 
 - [Architecture Specification (`docs/ARCHITECTURE.md`)](./docs/ARCHITECTURE.md)
+- [Scion Slash Commands & Model Selection (`docs/SCION_SLASH_COMMANDS.md`)](./docs/SCION_SLASH_COMMANDS.md)
 - [AI Coding Agent Guide (`AGENTS.md`)](./AGENTS.md)

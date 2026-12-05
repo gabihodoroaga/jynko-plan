@@ -401,6 +401,8 @@ func normalizeProjectSettings(existing, incoming *model.ProjectSettings) *model.
 	if out.ReviewHarness == "" {
 		out.ReviewHarness = nonEmptyOrDefault(base.ReviewHarness, "antigravity")
 	}
+	out.ImplementModel = strings.TrimSpace(out.ImplementModel)
+	out.ReviewModel = strings.TrimSpace(out.ReviewModel)
 	return &out
 }
 

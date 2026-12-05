@@ -52,6 +52,8 @@ export interface ProjectSpecificSettings {
   scionTemplate: string;
   implementHarness: string;
   reviewHarness: string;
+  implementModel: string;
+  reviewModel: string;
   implementPromptTemplate: string;
   reviewPromptTemplate: string;
   followupPromptTemplate: string;
@@ -78,6 +80,8 @@ export const DEFAULT_PROJECT_SETTINGS = (projectId: string): ProjectSpecificSett
   scionTemplate: 'jynko-dev',
   implementHarness: 'claude',
   reviewHarness: 'antigravity',
+  implementModel: '',
+  reviewModel: '',
   implementPromptTemplate: '',
   reviewPromptTemplate: '',
   followupPromptTemplate: '',
@@ -104,6 +108,8 @@ export function toModelSettings(s: ProjectSpecificSettings): ProjectSettingsMode
     scion_template: s.scionTemplate,
     implement_harness: s.implementHarness,
     review_harness: s.reviewHarness,
+    implement_model: s.implementModel,
+    review_model: s.reviewModel,
     implement_prompt_template: s.implementPromptTemplate,
     review_prompt_template: s.reviewPromptTemplate,
     followup_prompt_template: s.followupPromptTemplate,
@@ -139,6 +145,8 @@ export function fromModelSettings(projectId: string, m?: ProjectSettingsModel): 
     scionTemplate: m.scion_template || d.scionTemplate,
     implementHarness: m.implement_harness || d.implementHarness,
     reviewHarness: m.review_harness || d.reviewHarness,
+    implementModel: m.implement_model ?? d.implementModel,
+    reviewModel: m.review_model ?? d.reviewModel,
     implementPromptTemplate: m.implement_prompt_template ?? d.implementPromptTemplate,
     reviewPromptTemplate: m.review_prompt_template ?? d.reviewPromptTemplate,
     followupPromptTemplate: m.followup_prompt_template ?? d.followupPromptTemplate,

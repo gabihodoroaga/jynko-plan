@@ -30,6 +30,7 @@ type HubClient interface {
 	CreateAgent(ctx context.Context, req CreateAgentRequest) (*Agent, error)
 	StartAgent(ctx context.Context, agentID string) (*Agent, error)
 	StopAgent(ctx context.Context, agentID string) error
+	UpdateAgentModel(ctx context.Context, agentID, model string) error
 	SendMessage(ctx context.Context, agentID, messageText string, wake bool) error
 	EnsureRunningAndSendMessage(ctx context.Context, agentID, messageText string) error
 }
@@ -54,6 +55,7 @@ type Agent struct {
 	Template      string `json:"template,omitempty"`
 	Harness       string `json:"harness,omitempty"`
 	HarnessConfig string `json:"harnessConfig,omitempty"`
+	Model         string `json:"model,omitempty"`
 	Phase         string `json:"phase"`
 	Activity      string `json:"activity,omitempty"`
 	URL           string `json:"url,omitempty"`
@@ -72,6 +74,7 @@ func normalizeAgent(a *Agent) {
 type AgentConfig struct {
 	Harness       string            `json:"harness,omitempty"`
 	HarnessConfig string            `json:"harness_config,omitempty"`
+	Model         string            `json:"model,omitempty"`
 	Env           map[string]string `json:"env,omitempty"`
 }
 
@@ -209,6 +212,21 @@ func (c *Client) StartAgent(ctx context.Context, agentID string) (*Agent, error)
 func (c *Client) StopAgent(ctx context.Context, agentID string) error {
 	path := "/api/v1/agents/" + url.PathEscape(strings.TrimSpace(agentID)) + "/stop"
 	return c.doJSON(ctx, http.MethodPost, path, map[string]any{}, nil)
+}
+
+// UpdateAgentModel calls PATCH /api/v1/agents/{id} to update an existing agent's configured model.
+func (c *Client) UpdateAgentModel(ctx context.Context, agentID, model string) error {
+	model = strings.TrimSpace(model)
+	if model == "" {
+		return nil
+	}
+	path := "/api/v1/agents/" + url.PathEscape(strings.TrimSpace(agentID))
+	payload := map[string]any{
+		"config": map[string]string{
+			"model": model,
+		},
+	}
+	return c.doJSON(ctx, http.MethodPatch, path, payload, nil)
 }
 
 // SendMessage posts a structured instruction message to an agent.

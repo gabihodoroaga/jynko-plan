@@ -4,17 +4,18 @@ import "testing"
 
 func TestParseSlashCommand(t *testing.T) {
 	tests := []struct {
-		name      string
-		body      string
-		wantCmd   bool
-		command   string
-		instr     string
-		agent     string
-		newAgent  bool
-		harness   string
-		repo      string
-		branch    string
-		stopAll   bool
+		name     string
+		body     string
+		wantCmd  bool
+		command  string
+		instr    string
+		agent    string
+		newAgent bool
+		harness  string
+		model    string
+		repo     string
+		branch   string
+		stopAll  bool
 	}{
 		{
 			name:    "plain human comment",
@@ -64,6 +65,47 @@ func TestParseSlashCommand(t *testing.T) {
 			command: CmdAsk,
 			instr:   "what is the status of the PR?",
 		},
+		{
+			name:    "implement with --model=large",
+			body:    "/implement --model=large add caching layer",
+			wantCmd: true,
+			command: CmdImplement,
+			model:   "large",
+			instr:   "add caching layer",
+		},
+		{
+			name:    "review with space-separated --model medium",
+			body:    "/review --model medium check edge cases",
+			wantCmd: true,
+			command: CmdReview,
+			model:   "medium",
+			instr:   "check edge cases",
+		},
+		{
+			name:    "implement with concrete model ID",
+			body:    "/implement --model=claude-opus-5-5 refactor auth",
+			wantCmd: true,
+			command: CmdImplement,
+			model:   "claude-opus-5-5",
+			instr:   "refactor auth",
+		},
+		{
+			name:    "review with quoted Antigravity model name containing spaces",
+			body:    `/review --harness=antigravity --model="Gemini 4 Argon (Medium)" verify user's PR`,
+			wantCmd: true,
+			command: CmdReview,
+			harness: "antigravity",
+			model:   "Gemini 4 Argon (Medium)",
+			instr:   "verify user's PR",
+		},
+		{
+			name:    "plan with space-separated single-quoted model name",
+			body:    "/plan --model 'Gemini 3.8 Flash (Medium)' outline migration",
+			wantCmd: true,
+			command: CmdPlan,
+			model:   "Gemini 3.8 Flash (Medium)",
+			instr:   "outline migration",
+		},
 	}
 
 	for _, tc := range tests {
@@ -90,6 +132,9 @@ func TestParseSlashCommand(t *testing.T) {
 			if got.Harness != tc.harness {
 				t.Errorf("Harness = %q, want %q", got.Harness, tc.harness)
 			}
+			if got.Model != tc.model {
+				t.Errorf("Model = %q, want %q", got.Model, tc.model)
+			}
 			if got.RepoURL != tc.repo {
 				t.Errorf("RepoURL = %q, want %q", got.RepoURL, tc.repo)
 			}
@@ -109,6 +154,7 @@ func TestParseSlashCommand_AutocorrectedDashesAndAutoAgent(t *testing.T) {
 		body     string
 		agent    string
 		auto     bool
+		model    string
 		instr    string
 		newAgent bool
 	}{
@@ -117,6 +163,7 @@ func TestParseSlashCommand_AutocorrectedDashesAndAutoAgent(t *testing.T) {
 		{name: "en dash with = value", body: "/implement –agent=impl-plan-7 go", agent: "impl-plan-7", instr: "go"},
 		{name: "ascii auto uppercase", body: "/review --agent AUTO", auto: true},
 		{name: "em dash new flag", body: "/implement —new", newAgent: true},
+		{name: "em dash model flag", body: "/implement —model=small quick fix", model: "small", instr: "quick fix"},
 		{name: "em dash in instructions untouched", body: "/implement fix this — quickly", instr: "fix this — quickly"},
 		{name: "unknown dashed word untouched", body: "/implement —verbose", instr: "—verbose"},
 	}
@@ -126,9 +173,9 @@ func TestParseSlashCommand_AutocorrectedDashesAndAutoAgent(t *testing.T) {
 			if !got.IsCommand {
 				t.Fatalf("expected command, got %+v", got)
 			}
-			if got.TargetAgent != tc.agent || got.AutoAgent != tc.auto || got.Instructions != tc.instr || got.NewAgent != tc.newAgent {
-				t.Fatalf("got agent=%q auto=%v new=%v instr=%q, want agent=%q auto=%v new=%v instr=%q",
-					got.TargetAgent, got.AutoAgent, got.NewAgent, got.Instructions, tc.agent, tc.auto, tc.newAgent, tc.instr)
+			if got.TargetAgent != tc.agent || got.AutoAgent != tc.auto || got.Model != tc.model || got.Instructions != tc.instr || got.NewAgent != tc.newAgent {
+				t.Fatalf("got agent=%q auto=%v model=%q new=%v instr=%q, want agent=%q auto=%v model=%q new=%v instr=%q",
+					got.TargetAgent, got.AutoAgent, got.Model, got.NewAgent, got.Instructions, tc.agent, tc.auto, tc.model, tc.newAgent, tc.instr)
 			}
 		})
 	}

@@ -47,6 +47,8 @@ export interface ProjectSettingsModel {
   scion_template?: string;
   implement_harness?: string;
   review_harness?: string;
+  implement_model?: string;
+  review_model?: string;
   implement_prompt_template?: string;
   review_prompt_template?: string;
   followup_prompt_template?: string;
