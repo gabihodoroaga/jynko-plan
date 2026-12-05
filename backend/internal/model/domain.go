@@ -50,6 +50,8 @@ type ProjectSettings struct {
 	ScionTemplate           string `firestore:"scion_template,omitempty" json:"scion_template"`
 	ImplementHarness        string `firestore:"implement_harness,omitempty" json:"implement_harness"`
 	ReviewHarness           string `firestore:"review_harness,omitempty" json:"review_harness"`
+	ImplementModel          string `firestore:"implement_model,omitempty" json:"implement_model,omitempty"`
+	ReviewModel             string `firestore:"review_model,omitempty" json:"review_model,omitempty"`
 	ImplementPromptTemplate string `firestore:"implement_prompt_template,omitempty" json:"implement_prompt_template"`
 	ReviewPromptTemplate    string `firestore:"review_prompt_template,omitempty" json:"review_prompt_template"`
 	FollowupPromptTemplate  string `firestore:"followup_prompt_template,omitempty" json:"followup_prompt_template"`
@@ -194,9 +196,11 @@ type WorkItem struct {
 	ImplAgentID        string     `firestore:"impl_agent_id,omitempty" json:"impl_agent_id,omitempty"`
 	ImplAgentName      string     `firestore:"impl_agent_name,omitempty" json:"impl_agent_name,omitempty"`
 	ImplAgentHarness   string     `firestore:"impl_agent_harness,omitempty" json:"impl_agent_harness,omitempty"`
+	ImplAgentModel     string     `firestore:"impl_agent_model,omitempty" json:"impl_agent_model,omitempty"`
 	ReviewAgentID      string     `firestore:"review_agent_id,omitempty" json:"review_agent_id,omitempty"`
 	ReviewAgentName    string     `firestore:"review_agent_name,omitempty" json:"review_agent_name,omitempty"`
 	ReviewAgentHarness string     `firestore:"review_agent_harness,omitempty" json:"review_agent_harness,omitempty"`
+	ReviewAgentModel   string     `firestore:"review_agent_model,omitempty" json:"review_agent_model,omitempty"`
 	CreatedAt          time.Time  `firestore:"created_at" json:"created_at"`
 	UpdatedAt          time.Time  `firestore:"updated_at" json:"updated_at"`
 }

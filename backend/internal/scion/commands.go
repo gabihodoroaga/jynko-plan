@@ -23,6 +23,7 @@ type ParsedCommand struct {
 	TargetAgent  string `json:"target_agent,omitempty"`
 	NewAgent     bool   `json:"new_agent,omitempty"`
 	Harness      string `json:"harness,omitempty"`
+	Model        string `json:"model,omitempty"`
 	RepoURL      string `json:"repo_url,omitempty"`
 	BaseBranch   string `json:"base_branch,omitempty"`
 	StopAll      bool   `json:"stop_all,omitempty"`
@@ -38,7 +39,7 @@ func IsAutoAgent(ref string) bool {
 	return strings.EqualFold(strings.TrimSpace(ref), AutoAgentKeyword)
 }
 
-var knownFlags = []string{"--new", "--all", "--agent", "--harness", "--repo", "--branch"}
+var knownFlags = []string{"--new", "--all", "--agent", "--harness", "--model", "--repo", "--branch"}
 
 // normalizeFlagToken rewrites flags whose leading "--" was autocorrected into an em/en dash
 // (e.g. "—-agent", "—agent", "–agent", "−agent") back to "--agent". Tokens that do not resolve to a
@@ -100,7 +101,7 @@ func ParseSlashCommand(body string) ParsedCommand {
 		restLines = strings.TrimSpace(trimmed[idx+1:])
 	}
 
-	fields := strings.Fields(firstLine)
+	fields := tokenizeCommandLine(firstLine)
 	if len(fields) == 0 {
 		return ParsedCommand{IsCommand: false}
 	}
@@ -125,25 +126,30 @@ func ParseSlashCommand(body string) ParsedCommand {
 		case tok == "--all":
 			out.StopAll = true
 		case strings.HasPrefix(tok, "--agent="):
-			out.TargetAgent = strings.TrimSpace(strings.TrimPrefix(tok, "--agent="))
+			out.TargetAgent = unquoteFlagValue(strings.TrimPrefix(tok, "--agent="))
 		case tok == "--agent" && i+1 < len(args):
 			i++
-			out.TargetAgent = strings.TrimSpace(args[i])
+			out.TargetAgent = unquoteFlagValue(args[i])
 		case strings.HasPrefix(tok, "--harness="):
-			out.Harness = strings.ToLower(strings.TrimSpace(strings.TrimPrefix(tok, "--harness=")))
+			out.Harness = strings.ToLower(unquoteFlagValue(strings.TrimPrefix(tok, "--harness=")))
 		case tok == "--harness" && i+1 < len(args):
 			i++
-			out.Harness = strings.ToLower(strings.TrimSpace(args[i]))
+			out.Harness = strings.ToLower(unquoteFlagValue(args[i]))
+		case strings.HasPrefix(tok, "--model="):
+			out.Model = unquoteFlagValue(strings.TrimPrefix(tok, "--model="))
+		case tok == "--model" && i+1 < len(args):
+			i++
+			out.Model = unquoteFlagValue(args[i])
 		case strings.HasPrefix(tok, "--repo="):
-			out.RepoURL = strings.TrimSpace(strings.TrimPrefix(tok, "--repo="))
+			out.RepoURL = unquoteFlagValue(strings.TrimPrefix(tok, "--repo="))
 		case tok == "--repo" && i+1 < len(args):
 			i++
-			out.RepoURL = strings.TrimSpace(args[i])
+			out.RepoURL = unquoteFlagValue(args[i])
 		case strings.HasPrefix(tok, "--branch="):
-			out.BaseBranch = strings.TrimSpace(strings.TrimPrefix(tok, "--branch="))
+			out.BaseBranch = unquoteFlagValue(strings.TrimPrefix(tok, "--branch="))
 		case tok == "--branch" && i+1 < len(args):
 			i++
-			out.BaseBranch = strings.TrimSpace(args[i])
+			out.BaseBranch = unquoteFlagValue(args[i])
 		default:
 			instructionTokens = append(instructionTokens, tok)
 		}
@@ -165,4 +171,53 @@ func ParseSlashCommand(body string) ParsedCommand {
 	}
 
 	return out
+}
+
+// tokenizeCommandLine splits a command line on whitespace while keeping quoted segments
+// (e.g. --model="Gemini 4 Argon (Medium)" or --model "Gemini 3.8 Flash (Medium)") intact.
+// Quotes only open at the start of a token or immediately after '=' so apostrophes in prose
+// (e.g. "user's") are never treated as quote delimiters.
+func tokenizeCommandLine(line string) []string {
+	var tokens []string
+	var cur strings.Builder
+	var quote byte
+
+	for i := 0; i < len(line); i++ {
+		ch := line[i]
+		if quote != 0 {
+			cur.WriteByte(ch)
+			if ch == quote {
+				quote = 0
+			}
+			continue
+		}
+		if ch == ' ' || ch == '\t' || ch == '\r' {
+			if cur.Len() > 0 {
+				tokens = append(tokens, cur.String())
+				cur.Reset()
+			}
+			continue
+		}
+		if (ch == '"' || ch == '\'') && (cur.Len() == 0 || line[i-1] == '=') {
+			// Only enter quote mode if a matching closing quote exists later on the line.
+			if strings.IndexByte(line[i+1:], ch) != -1 {
+				quote = ch
+			}
+		}
+		cur.WriteByte(ch)
+	}
+	if cur.Len() > 0 {
+		tokens = append(tokens, cur.String())
+	}
+	return tokens
+}
+
+func unquoteFlagValue(val string) string {
+	val = strings.TrimSpace(val)
+	if len(val) >= 2 {
+		if (val[0] == '"' && val[len(val)-1] == '"') || (val[0] == '\'' && val[len(val)-1] == '\'') {
+			return strings.TrimSpace(val[1 : len(val)-1])
+		}
+	}
+	return val
 }

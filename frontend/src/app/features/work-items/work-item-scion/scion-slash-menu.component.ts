@@ -10,27 +10,27 @@ export interface SlashCommandOption {
 export const SCION_SLASH_COMMANDS: SlashCommandOption[] = [
   {
     command: 'implement',
-    usage: '/implement [instructions]',
-    description: 'Create or wake the implementation agent on feat/<key>',
+    usage: '/implement [--model=<tier|model>] [instructions]',
+    description: 'Create or wake impl agent (tiers: small, medium, large, extra-large)',
   },
   {
     command: 'review',
-    usage: '/review [instructions]',
-    description: 'Create or wake the review agent to review the branch',
+    usage: '/review [--model=<tier|model>] [instructions]',
+    description: 'Create or wake review agent (tiers: small, medium, large, extra-large)',
   },
   {
     command: 'fix',
-    usage: '/fix [instructions]',
+    usage: '/fix [--model=<tier|model>] [instructions]',
     description: 'Ask the agent to fix review feedback or test failures',
   },
   {
     command: 'plan',
-    usage: '/plan [instructions]',
+    usage: '/plan [--model=<tier|model>] [instructions]',
     description: 'Ask the agent to analyze and propose an implementation plan',
   },
   {
     command: 'ask',
-    usage: '/ask <question>',
+    usage: '/ask [--model=<tier|model>] <question>',
     description: 'Ask an agent a question without editing code',
   },
   {
