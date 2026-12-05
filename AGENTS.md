@@ -159,6 +159,9 @@ ENV=dev
 GOOGLE_CLOUD_PROJECT=your-gcp-project-id
 FIRESTORE_DATABASE_ID=(default)
 IAP_AUDIENCE=
+# Optional: comma-separated OIDC audiences accepted for Authorization: Bearer <id_token>
+# (e.g. internal GKE Workload Identity calls to http://jynko-plan.jynko-plan.svc.cluster.local).
+ALLOWED_OIDC_AUDIENCES=
 DEV_USER_ID=dev-user-1
 DEV_USER_EMAIL=dev@jynko.local
 DEV_USER_NAME=Local Developer
