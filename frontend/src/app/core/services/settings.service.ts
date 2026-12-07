@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { ProjectService } from './project.service';
 import { ApiService } from './api.service';
+import { AuthService } from './auth.service';
 import {
   ALL_STATUSES,
   ProjectSettingsModel,
@@ -192,21 +193,51 @@ function loadInitialGeneralSettings(): GeneralAppSettings {
 export class SettingsService {
   private readonly projectService = inject(ProjectService);
   private readonly api = inject(ApiService);
+  private readonly authService = inject(AuthService);
 
   /** The current user's default Scion options for new projects, plus built-in prompts (PLAN-26). */
   readonly userScionDefaults = signal<UserScionDefaultsResponse | null>(null);
   readonly userScionDefaultsError = signal<string>('');
   private userScionDefaultsRequested = false;
+  /** Bumped on every session reset so responses for a previous user are ignored. */
+  private userScionDefaultsSession = 0;
+
+  constructor() {
+    // Clear per-user defaults when the signed-in user changes (e.g. dev-mode account switching)
+    // and reload them for the new user if they were in use.
+    this.authService.registerSessionLifecycle({
+      onReset: () => this.resetUserScionDefaults(),
+      onReload: () => {
+        if (this.reloadUserScionDefaultsOnSession) {
+          this.reloadUserScionDefaultsOnSession = false;
+          this.loadUserScionDefaults();
+        }
+      },
+    });
+  }
+
+  private reloadUserScionDefaultsOnSession = false;
+
+  resetUserScionDefaults(): void {
+    this.reloadUserScionDefaultsOnSession = this.userScionDefaultsRequested;
+    this.userScionDefaultsSession++;
+    this.userScionDefaultsRequested = false;
+    this.userScionDefaults.set(null);
+    this.userScionDefaultsError.set('');
+  }
 
   loadUserScionDefaults(force = false): void {
     if (this.userScionDefaultsRequested && !force) return;
     this.userScionDefaultsRequested = true;
+    const session = this.userScionDefaultsSession;
     this.api.get<UserScionDefaultsResponse>('/settings/scion-defaults').subscribe({
       next: (res) => {
+        if (session !== this.userScionDefaultsSession) return;
         this.userScionDefaults.set(res);
         this.userScionDefaultsError.set('');
       },
       error: () => {
+        if (session !== this.userScionDefaultsSession) return;
         this.userScionDefaultsRequested = false;
         this.userScionDefaultsError.set('Failed to load default Scion options');
       },
@@ -219,12 +250,15 @@ export class SettingsService {
     if (current.defaults[key] === value) return;
     const nextDefaults: UserScionDefaults = { ...current.defaults, [key]: value };
     this.userScionDefaults.set({ ...current, defaults: nextDefaults });
+    const session = this.userScionDefaultsSession;
     this.api.put<UserScionDefaultsResponse>('/settings/scion-defaults', nextDefaults).subscribe({
       next: (res) => {
+        if (session !== this.userScionDefaultsSession) return;
         this.userScionDefaults.set(res);
         this.userScionDefaultsError.set('');
       },
       error: () => {
+        if (session !== this.userScionDefaultsSession) return;
         this.userScionDefaults.set(current);
         this.userScionDefaultsError.set('Failed to save default Scion options');
       },
