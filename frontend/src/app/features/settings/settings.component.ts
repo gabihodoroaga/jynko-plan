@@ -12,12 +12,14 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
 import { ModalComponent } from '../../shared/components/modal.component';
 import { YokoIconComponent } from '../../shared/icons/yoko-icon.component';
 import { CopyButtonComponent } from '../../shared/components/copy-button.component';
+import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.component';
+import { DiffLine, ScionPromptKind, diffLines, promptsDiffer, resolveDefaultPrompt } from '../../shared/utils/scion-prompts';
 import { ALL_STATUSES, Project, ProjectMember, ProjectRole, ScionDefaults } from '../../core/models/project.model';
 
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [CommonModule, FormsModule, DropdownComponent, StatusBadgeComponent, ModalComponent, YokoIconComponent, CopyButtonComponent],
+  imports: [CommonModule, FormsModule, DropdownComponent, StatusBadgeComponent, ModalComponent, YokoIconComponent, CopyButtonComponent, ConfirmDialogComponent],
   template: `
     <div class="w-full p-4 sm:p-6 space-y-6 bg-white min-h-full">
       <!-- Top Settings Header -->
@@ -167,6 +169,344 @@ import { ALL_STATUSES, Project, ProjectMember, ProjectRole, ScionDefaults } from
                 />
               </label>
             </div>
+          </div>
+
+          <!-- Card 1b: Default Scion Options for New Projects (PLAN-26) -->
+          <div
+            data-testid="general-scion-defaults-card"
+            class="bg-white border border-slate-200 rounded-lg p-5 shadow-card space-y-4"
+          >
+            <div class="border-b border-slate-100 pb-3">
+              <h2 class="text-sm font-semibold text-slate-900">Default Scion Options for New Projects</h2>
+              <p class="text-xs text-slate-500">
+                Scion agent options and prompt templates copied into every new project you create. Existing projects
+                are not changed; use <span class="font-medium">Compare with default</span> and
+                <span class="font-medium">Update from default</span> in a project's settings to sync its prompts.
+              </p>
+            </div>
+
+            @if (settingsService.userScionDefaultsError(); as defErr) {
+              <div role="alert" class="px-2.5 py-1.5 rounded-md bg-rose-50 border border-rose-200 text-xs text-rose-700">
+                {{ defErr }}
+              </div>
+            }
+
+            @let sd = settingsService.userScionDefaults();
+            @if (sd) {
+              @let udef = sd.defaults;
+              <div class="divide-y divide-slate-100">
+              <label class="py-2 flex items-center justify-between gap-4 cursor-pointer">
+                <div>
+                  <div class="text-xs font-medium text-slate-800">Enable Scion Slash Commands</div>
+                  <div class="text-[11px] text-slate-500">New projects allow members to trigger Scion agents from work item comments.</div>
+                </div>
+                <input
+                  type="checkbox"
+                  [attr.switch]="''"
+                  role="switch"
+                  aria-label="Toggle default Scion AI Agents for new projects"
+                  data-testid="default-scion-enabled-toggle"
+                  class="jynko-switch"
+                  [checked]="udef.scion_enabled"
+                  (change)="settingsService.updateUserScionDefault('scion_enabled', $any($event.target).checked)"
+                />
+              </label>
+              <label class="py-2 flex items-center justify-between gap-4 cursor-pointer">
+                <div>
+                  <div class="text-xs font-medium text-slate-800">Always use auto agent (--agent=auto)</div>
+                  <div class="text-[11px] text-slate-500">New projects pick the first available matching agent when no target agent is specified.</div>
+                </div>
+                <input
+                  type="checkbox"
+                  [attr.switch]="''"
+                  role="switch"
+                  aria-label="Toggle default always use auto Scion agent for new projects"
+                  data-testid="default-scion-always-auto-toggle"
+                  class="jynko-switch"
+                  [checked]="udef.scion_always_auto"
+                  (change)="settingsService.updateUserScionDefault('scion_always_auto', $any($event.target).checked)"
+                />
+              </label>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="sm:col-span-2">
+                  <label for="default-scion-repo-url" class="block text-xs font-medium text-slate-700 mb-1">Default Git Repository URL</label>
+                  <div class="relative">
+                    <input
+                      #defaultRepoUrlInput
+                      id="default-scion-repo-url"
+                      type="text"
+                      aria-label="Default Git Repo URL for new projects"
+                      autocorrect="off"
+                      autocapitalize="none"
+                      spellcheck="false"
+                      [ngModel]="udef.default_git_repo_url"
+                      (blur)="settingsService.updateUserScionDefault('default_git_repo_url', $any($event.target).value.trim())"
+                      (keydown.enter)="$any($event.target).blur()"
+                      placeholder="https://github.com/org/repo"
+                      class="w-full px-3 pr-9 py-1.5 text-xs font-mono bg-white border border-slate-200 rounded-md focus:outline-none focus:border-slate-300"
+                    />
+                    <app-copy-button
+                      class="absolute top-1/2 right-1 -translate-y-1/2 flex"
+                      [source]="defaultRepoUrlInput"
+                      label="Copy default git repository url"
+                      testId="settings-copy-default-repo-url"
+                    ></app-copy-button>
+                  </div>
+                </div>
+                <div>
+                  <label for="default-scion-base-branch" class="block text-xs font-medium text-slate-700 mb-1">Default Base Branch</label>
+                  <div class="relative">
+                    <input
+                      #defaultBaseBranchInput
+                      id="default-scion-base-branch"
+                      type="text"
+                      aria-label="Default Base Branch for new projects"
+                      autocorrect="off"
+                      autocapitalize="none"
+                      spellcheck="false"
+                      [ngModel]="udef.default_base_branch"
+                      (blur)="settingsService.updateUserScionDefault('default_base_branch', $any($event.target).value.trim() || 'dev')"
+                      (keydown.enter)="$any($event.target).blur()"
+                      placeholder="dev"
+                      class="w-full px-3 pr-9 py-1.5 text-xs font-mono bg-white border border-slate-200 rounded-md focus:outline-none focus:border-slate-300"
+                    />
+                    <app-copy-button
+                      class="absolute top-1/2 right-1 -translate-y-1/2 flex"
+                      [source]="defaultBaseBranchInput"
+                      label="Copy default base branch"
+                      testId="settings-copy-default-base-branch"
+                    ></app-copy-button>
+                  </div>
+                </div>
+                <div>
+                  <label for="default-scion-project-slug" class="block text-xs font-medium text-slate-700 mb-1">Scion Project Slug</label>
+                  <div class="relative">
+                    <input
+                      #defaultProjectSlugInput
+                      id="default-scion-project-slug"
+                      type="text"
+                      aria-label="Default Scion Project Slug for new projects"
+                      autocorrect="off"
+                      autocapitalize="none"
+                      spellcheck="false"
+                      [ngModel]="udef.scion_project_slug"
+                      (blur)="settingsService.updateUserScionDefault('scion_project_slug', $any($event.target).value.trim() || 'global')"
+                      (keydown.enter)="$any($event.target).blur()"
+                      placeholder="global"
+                      class="w-full px-3 pr-9 py-1.5 text-xs font-mono bg-white border border-slate-200 rounded-md focus:outline-none focus:border-slate-300"
+                    />
+                    <app-copy-button
+                      class="absolute top-1/2 right-1 -translate-y-1/2 flex"
+                      [source]="defaultProjectSlugInput"
+                      label="Copy scion project slug"
+                      testId="settings-copy-default-project-slug"
+                    ></app-copy-button>
+                  </div>
+                </div>
+                <div>
+                  <label for="default-scion-template" class="block text-xs font-medium text-slate-700 mb-1">Scion Agent Template</label>
+                  <div class="relative">
+                    <input
+                      #defaultTemplateInput
+                      id="default-scion-template"
+                      type="text"
+                      aria-label="Default Scion Template for new projects"
+                      autocorrect="off"
+                      autocapitalize="none"
+                      spellcheck="false"
+                      [ngModel]="udef.scion_template"
+                      (blur)="settingsService.updateUserScionDefault('scion_template', $any($event.target).value.trim() || 'jynko-dev')"
+                      (keydown.enter)="$any($event.target).blur()"
+                      placeholder="jynko-dev"
+                      class="w-full px-3 pr-9 py-1.5 text-xs font-mono bg-white border border-slate-200 rounded-md focus:outline-none focus:border-slate-300"
+                    />
+                    <app-copy-button
+                      class="absolute top-1/2 right-1 -translate-y-1/2 flex"
+                      [source]="defaultTemplateInput"
+                      label="Copy scion agent template"
+                      testId="settings-copy-default-template"
+                    ></app-copy-button>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1">Implement Harness</label>
+                    <app-dropdown
+                      [options]="harnessOptions"
+                      [value]="udef.implement_harness"
+                      (valueChange)="settingsService.updateUserScionDefault('implement_harness', $event)"
+                      [fullWidth]="true"
+                      ariaLabel="Default implement harness for new projects"
+                    ></app-dropdown>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1">Review Harness</label>
+                    <app-dropdown
+                      [options]="harnessOptions"
+                      [value]="udef.review_harness"
+                      (valueChange)="settingsService.updateUserScionDefault('review_harness', $event)"
+                      [fullWidth]="true"
+                      ariaLabel="Default review harness for new projects"
+                    ></app-dropdown>
+                  </div>
+                </div>
+
+                <div>
+                  <label for="default-scion-implement-model" class="block text-xs font-medium text-slate-700 mb-1">Implement model</label>
+                  <div class="relative">
+                    <input
+                      #defaultImplementModelInput
+                      id="default-scion-implement-model"
+                      type="text"
+                      aria-label="Default implement model for new projects"
+                      autocorrect="off"
+                      autocapitalize="none"
+                      spellcheck="false"
+                      [ngModel]="udef.implement_model"
+                      (blur)="settingsService.updateUserScionDefault('implement_model', $any($event.target).value.trim())"
+                      (keydown.enter)="$any($event.target).blur()"
+                      placeholder="Harness default (e.g. medium, claude-opus-5-5)"
+                      class="w-full px-3 pr-9 py-1.5 text-xs font-mono bg-white border border-slate-200 rounded-md focus:outline-none focus:border-slate-300"
+                    />
+                    <app-copy-button
+                      class="absolute top-1/2 right-1 -translate-y-1/2 flex"
+                      [source]="defaultImplementModelInput"
+                      label="Copy implement model"
+                      testId="settings-copy-default-implement-model"
+                    ></app-copy-button>
+                  </div>
+                </div>
+                <div>
+                  <label for="default-scion-review-model" class="block text-xs font-medium text-slate-700 mb-1">Review model</label>
+                  <div class="relative">
+                    <input
+                      #defaultReviewModelInput
+                      id="default-scion-review-model"
+                      type="text"
+                      aria-label="Default review model for new projects"
+                      autocorrect="off"
+                      autocapitalize="none"
+                      spellcheck="false"
+                      [ngModel]="udef.review_model"
+                      (blur)="settingsService.updateUserScionDefault('review_model', $any($event.target).value.trim())"
+                      (keydown.enter)="$any($event.target).blur()"
+                      placeholder="Harness default (e.g. large)"
+                      class="w-full px-3 pr-9 py-1.5 text-xs font-mono bg-white border border-slate-200 rounded-md focus:outline-none focus:border-slate-300"
+                    />
+                    <app-copy-button
+                      class="absolute top-1/2 right-1 -translate-y-1/2 flex"
+                      [source]="defaultReviewModelInput"
+                      label="Copy review model"
+                      testId="settings-copy-default-review-model"
+                    ></app-copy-button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="space-y-3 pt-1">
+              <div>
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                  <label for="default-scion-implement-prompt" class="text-xs font-medium text-slate-700">
+                    Implement Prompt Template (<code class="font-mono">/implement</code>, <code class="font-mono">/plan</code>)
+                  </label>
+                  <button
+                    type="button"
+                    aria-label="Reset default implement prompt template to built-in"
+                    (click)="settingsService.updateUserScionDefault('implement_prompt_template', '')"
+                    class="text-[11px] text-sky-700 hover:text-sky-800 hover:underline"
+                  >
+                    Reset to built-in
+                  </button>
+                </div>
+                <div class="relative">
+                  <textarea
+                    #defaultImplementPromptInput
+                    id="default-scion-implement-prompt"
+                    rows="5"
+                    aria-label="Default implement prompt template"
+                    [ngModel]="udef.implement_prompt_template || sd.builtin.implement_prompt_template"
+                    (blur)="saveUserDefaultPrompt('implement', $any($event.target).value)"
+                    class="w-full px-3 pr-9 py-2 text-xs font-mono bg-white border border-slate-200 rounded-md focus:outline-none focus:border-slate-300"
+                  ></textarea>
+                  <app-copy-button
+                    class="absolute top-1.5 right-1.5 flex"
+                    [source]="defaultImplementPromptInput"
+                    label="Copy default implement prompt template"
+                    testId="settings-copy-default-implement-prompt"
+                  ></app-copy-button>
+                </div>
+              </div>
+              <div>
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                  <label for="default-scion-review-prompt" class="text-xs font-medium text-slate-700">
+                    Review Prompt Template (<code class="font-mono">/review</code>)
+                  </label>
+                  <button
+                    type="button"
+                    aria-label="Reset default review prompt template to built-in"
+                    (click)="settingsService.updateUserScionDefault('review_prompt_template', '')"
+                    class="text-[11px] text-sky-700 hover:text-sky-800 hover:underline"
+                  >
+                    Reset to built-in
+                  </button>
+                </div>
+                <div class="relative">
+                  <textarea
+                    #defaultReviewPromptInput
+                    id="default-scion-review-prompt"
+                    rows="5"
+                    aria-label="Default review prompt template"
+                    [ngModel]="udef.review_prompt_template || sd.builtin.review_prompt_template"
+                    (blur)="saveUserDefaultPrompt('review', $any($event.target).value)"
+                    class="w-full px-3 pr-9 py-2 text-xs font-mono bg-white border border-slate-200 rounded-md focus:outline-none focus:border-slate-300"
+                  ></textarea>
+                  <app-copy-button
+                    class="absolute top-1.5 right-1.5 flex"
+                    [source]="defaultReviewPromptInput"
+                    label="Copy default review prompt template"
+                    testId="settings-copy-default-review-prompt"
+                  ></app-copy-button>
+                </div>
+              </div>
+              <div>
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                  <label for="default-scion-followup-prompt" class="text-xs font-medium text-slate-700">
+                    Follow-up Prompt Template (<code class="font-mono">/fix</code>, <code class="font-mono">/ask</code>)
+                  </label>
+                  <button
+                    type="button"
+                    aria-label="Reset default follow-up prompt template to built-in"
+                    (click)="settingsService.updateUserScionDefault('followup_prompt_template', '')"
+                    class="text-[11px] text-sky-700 hover:text-sky-800 hover:underline"
+                  >
+                    Reset to built-in
+                  </button>
+                </div>
+                <div class="relative">
+                  <textarea
+                    #defaultFollowupPromptInput
+                    id="default-scion-followup-prompt"
+                    rows="4"
+                    aria-label="Default follow-up prompt template"
+                    [ngModel]="udef.followup_prompt_template || sd.builtin.followup_prompt_template"
+                    (blur)="saveUserDefaultPrompt('followup', $any($event.target).value)"
+                    class="w-full px-3 pr-9 py-2 text-xs font-mono bg-white border border-slate-200 rounded-md focus:outline-none focus:border-slate-300"
+                  ></textarea>
+                  <app-copy-button
+                    class="absolute top-1.5 right-1.5 flex"
+                    [source]="defaultFollowupPromptInput"
+                    label="Copy default follow-up prompt template"
+                    testId="settings-copy-default-followup-prompt"
+                  ></app-copy-button>
+                </div>
+              </div>
+              </div>
+            } @else if (!settingsService.userScionDefaultsError()) {
+              <div class="text-xs text-slate-500">Loading default Scion options…</div>
+            }
           </div>
 
           <!-- Card 2: Notifications & Digest (Mock) -->
@@ -1122,19 +1462,40 @@ import { ALL_STATUSES, Project, ProjectMember, ProjectRole, ScionDefaults } from
               <!-- Prompt Templates -->
               <div class="space-y-3 pt-1">
                 <div>
-                  <div class="flex items-center justify-between mb-1">
+                  <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
                     <label for="scion-impl-prompt" class="text-xs font-medium text-slate-700">
                       Implement Prompt Template (<code class="font-mono">/implement</code>, <code class="font-mono">/plan</code>)
                     </label>
-                    <button
-                      type="button"
-                      aria-label="Reset implement prompt template"
-                      [disabled]="!projectService.isAdmin()"
-                      (click)="resetPromptTemplate('implementPromptTemplate')"
-                      class="text-[11px] text-sky-700 hover:text-sky-800 hover:underline disabled:opacity-50"
-                    >
-                      Reset to default
-                    </button>
+                    <div class="flex flex-wrap items-center gap-3 text-[11px]">
+                      @let implementSame = projectPromptMatchesDefault(pset.implementPromptTemplate, 'implement');
+                      <span
+                        data-testid="prompt-default-status-implement"
+                        [attr.data-matches-default]="implementSame ? 'true' : 'false'"
+                        class="px-1.5 py-0.5 rounded border"
+                        [ngClass]="implementSame ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-amber-50 border-amber-200 text-amber-700'"
+                      >
+                        {{ implementSame ? 'Same as default' : 'Differs from default' }}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label="Compare implement prompt template with default"
+                        data-testid="compare-prompt-implement-btn"
+                        (click)="openPromptCompare('implement')"
+                        class="text-sky-700 hover:text-sky-800 hover:underline"
+                      >
+                        Compare with default
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Update implement prompt template from default"
+                        data-testid="update-prompt-implement-btn"
+                        [disabled]="!projectService.isAdmin() || implementSame"
+                        (click)="openPromptUpdate('implement')"
+                        class="text-sky-700 hover:text-sky-800 hover:underline disabled:opacity-50 disabled:no-underline disabled:cursor-not-allowed"
+                      >
+                        Update from default
+                      </button>
+                    </div>
                   </div>
                   <div class="relative">
                     <textarea
@@ -1159,19 +1520,40 @@ import { ALL_STATUSES, Project, ProjectMember, ProjectRole, ScionDefaults } from
                 </div>
 
                 <div>
-                  <div class="flex items-center justify-between mb-1">
+                  <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
                     <label for="scion-review-prompt" class="text-xs font-medium text-slate-700">
                       Review Prompt Template (<code class="font-mono">/review</code>)
                     </label>
-                    <button
-                      type="button"
-                      aria-label="Reset review prompt template"
-                      [disabled]="!projectService.isAdmin()"
-                      (click)="resetPromptTemplate('reviewPromptTemplate')"
-                      class="text-[11px] text-sky-700 hover:text-sky-800 hover:underline disabled:opacity-50"
-                    >
-                      Reset to default
-                    </button>
+                    <div class="flex flex-wrap items-center gap-3 text-[11px]">
+                      @let reviewSame = projectPromptMatchesDefault(pset.reviewPromptTemplate, 'review');
+                      <span
+                        data-testid="prompt-default-status-review"
+                        [attr.data-matches-default]="reviewSame ? 'true' : 'false'"
+                        class="px-1.5 py-0.5 rounded border"
+                        [ngClass]="reviewSame ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-amber-50 border-amber-200 text-amber-700'"
+                      >
+                        {{ reviewSame ? 'Same as default' : 'Differs from default' }}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label="Compare review prompt template with default"
+                        data-testid="compare-prompt-review-btn"
+                        (click)="openPromptCompare('review')"
+                        class="text-sky-700 hover:text-sky-800 hover:underline"
+                      >
+                        Compare with default
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Update review prompt template from default"
+                        data-testid="update-prompt-review-btn"
+                        [disabled]="!projectService.isAdmin() || reviewSame"
+                        (click)="openPromptUpdate('review')"
+                        class="text-sky-700 hover:text-sky-800 hover:underline disabled:opacity-50 disabled:no-underline disabled:cursor-not-allowed"
+                      >
+                        Update from default
+                      </button>
+                    </div>
                   </div>
                   <div class="relative">
                     <textarea
@@ -1196,19 +1578,40 @@ import { ALL_STATUSES, Project, ProjectMember, ProjectRole, ScionDefaults } from
                 </div>
 
                 <div>
-                  <div class="flex items-center justify-between mb-1">
+                  <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
                     <label for="scion-followup-prompt" class="text-xs font-medium text-slate-700">
                       Follow-up Prompt Template (<code class="font-mono">/fix</code>, <code class="font-mono">/ask</code>)
                     </label>
-                    <button
-                      type="button"
-                      aria-label="Reset follow-up prompt template"
-                      [disabled]="!projectService.isAdmin()"
-                      (click)="resetPromptTemplate('followupPromptTemplate')"
-                      class="text-[11px] text-sky-700 hover:text-sky-800 hover:underline disabled:opacity-50"
-                    >
-                      Reset to default
-                    </button>
+                    <div class="flex flex-wrap items-center gap-3 text-[11px]">
+                      @let followupSame = projectPromptMatchesDefault(pset.followupPromptTemplate, 'followup');
+                      <span
+                        data-testid="prompt-default-status-followup"
+                        [attr.data-matches-default]="followupSame ? 'true' : 'false'"
+                        class="px-1.5 py-0.5 rounded border"
+                        [ngClass]="followupSame ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-amber-50 border-amber-200 text-amber-700'"
+                      >
+                        {{ followupSame ? 'Same as default' : 'Differs from default' }}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label="Compare follow-up prompt template with default"
+                        data-testid="compare-prompt-followup-btn"
+                        (click)="openPromptCompare('followup')"
+                        class="text-sky-700 hover:text-sky-800 hover:underline"
+                      >
+                        Compare with default
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Update follow-up prompt template from default"
+                        data-testid="update-prompt-followup-btn"
+                        [disabled]="!projectService.isAdmin() || followupSame"
+                        (click)="openPromptUpdate('followup')"
+                        class="text-sky-700 hover:text-sky-800 hover:underline disabled:opacity-50 disabled:no-underline disabled:cursor-not-allowed"
+                      >
+                        Update from default
+                      </button>
+                    </div>
                   </div>
                   <div class="relative">
                     <textarea
@@ -1233,6 +1636,78 @@ import { ALL_STATUSES, Project, ProjectMember, ProjectRole, ScionDefaults } from
                 </div>
               </div>
             </div>
+
+            <!-- PLAN-26: compare a project prompt with the default / update it from the default -->
+            <app-modal
+              [isOpen]="comparePromptKind() !== null"
+              [title]="'Compare ' + promptKindLabel(comparePromptKind()) + ' prompt with default'"
+              maxWidth="max-w-3xl"
+              (closed)="closePromptCompare()"
+            >
+              @if (comparePromptKind(); as cmpKind) {
+                @let cmpDiff = promptDiff(pset, cmpKind);
+                <div class="space-y-3" data-testid="prompt-compare-dialog">
+                  <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-600">
+                    <span class="inline-flex items-center gap-1">
+                      <span class="w-3 h-3 rounded-sm bg-rose-100 border border-rose-200"></span> − Only in this project
+                    </span>
+                    <span class="inline-flex items-center gap-1">
+                      <span class="w-3 h-3 rounded-sm bg-emerald-100 border border-emerald-200"></span> + Only in default
+                    </span>
+                    <span class="text-slate-400">
+                      Default = your General settings prompt, or the built-in prompt when that is empty.
+                    </span>
+                  </div>
+                  @if (projectPromptMatchesDefault(projectPromptValue(pset, cmpKind), cmpKind)) {
+                    <div
+                      data-testid="prompt-compare-identical"
+                      class="px-2.5 py-1.5 rounded-md bg-emerald-50 border border-emerald-200 text-xs text-emerald-700"
+                    >
+                      The project prompt is the same as the default.
+                    </div>
+                  }
+                  <pre
+                    data-testid="prompt-compare-diff"
+                    class="max-h-[50vh] overflow-auto rounded-md border border-slate-200 bg-slate-50 text-[11px] font-mono leading-5 whitespace-pre-wrap break-words"
+                  >@for (line of cmpDiff; track $index) {<div
+                      class="px-2"
+                      [attr.data-diff]="line.type"
+                      [ngClass]="line.type === 'added' ? 'bg-emerald-50 text-emerald-800' : line.type === 'removed' ? 'bg-rose-50 text-rose-800' : 'text-slate-700'"
+                    >{{ line.type === 'added' ? '+ ' : line.type === 'removed' ? '− ' : '  ' }}{{ line.text }}</div>}</pre>
+                  <div class="flex items-center justify-end gap-2 pt-1">
+                    <button
+                      type="button"
+                      (click)="closePromptCompare()"
+                      class="px-3 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700"
+                    >
+                      Close
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="prompt-compare-update-btn"
+                      aria-label="Update project prompt from default"
+                      [disabled]="!projectService.isAdmin() || projectPromptMatchesDefault(projectPromptValue(pset, cmpKind), cmpKind)"
+                      (click)="applyPromptFromDefault(cmpKind); closePromptCompare()"
+                      class="px-3 py-1.5 rounded-md bg-sky-600 hover:bg-sky-700 disabled:bg-sky-200 disabled:cursor-not-allowed text-white text-xs font-medium"
+                    >
+                      Update from default
+                    </button>
+                  </div>
+                </div>
+              }
+            </app-modal>
+
+            <app-confirm-dialog
+              [isOpen]="updatePromptKind() !== null"
+              [title]="'Update ' + promptKindLabel(updatePromptKind()) + ' prompt from default?'"
+              message="This replaces the project's prompt template with the default prompt. Use Compare with default first to review the differences."
+              confirmLabel="Update from default"
+              busyLabel="Updating…"
+              confirmAriaLabel="Confirm update prompt from default"
+              testId="prompt-update-confirm-dialog"
+              (confirmed)="confirmPromptUpdate()"
+              (cancelled)="updatePromptKind.set(null)"
+            ></app-confirm-dialog>
 
             <!-- Card 4: Per-Project RBAC Members & Roles -->
             <div class="bg-white border border-slate-200 rounded-lg shadow-card overflow-hidden">
@@ -1504,6 +1979,7 @@ export class SettingsComponent {
   ];
 
   constructor() {
+    this.settingsService.loadUserScionDefaults();
     effect(() => {
       const pid = this.projectService.activeProjectId();
       if (!pid) return;
@@ -1528,17 +2004,82 @@ export class SettingsComponent {
     return d.followup_prompt_template;
   }
 
-  resetPromptTemplate(
-    field: 'implementPromptTemplate' | 'reviewPromptTemplate' | 'followupPromptTemplate'
-  ): void {
-    const d = this.scionDefaults();
-    const defVal =
-      field === 'implementPromptTemplate'
-        ? d?.implement_prompt_template ?? ''
-        : field === 'reviewPromptTemplate'
-          ? d?.review_prompt_template ?? ''
-          : d?.followup_prompt_template ?? '';
-    this.settingsService.updateActiveProjectSetting(field, defVal);
+  // PLAN-26: compare / update project prompts against the default prompts.
+  readonly comparePromptKind = signal<ScionPromptKind | null>(null);
+  readonly updatePromptKind = signal<ScionPromptKind | null>(null);
+
+  private static readonly PROMPT_SETTING_KEYS: Record<
+    ScionPromptKind,
+    'implementPromptTemplate' | 'reviewPromptTemplate' | 'followupPromptTemplate'
+  > = {
+    implement: 'implementPromptTemplate',
+    review: 'reviewPromptTemplate',
+    followup: 'followupPromptTemplate',
+  };
+
+  promptKindLabel(kind: ScionPromptKind | null): string {
+    return kind === 'followup' ? 'follow-up' : (kind ?? '');
+  }
+
+  /** Default prompt: the user's General settings prompt, else the built-in prompt. */
+  defaultPromptFor(kind: ScionPromptKind): string {
+    const user = this.settingsService.userScionDefaults();
+    return resolveDefaultPrompt(kind, user?.defaults, user?.builtin ?? this.scionDefaults());
+  }
+
+  projectPromptValue(
+    pset: { implementPromptTemplate: string; reviewPromptTemplate: string; followupPromptTemplate: string },
+    kind: ScionPromptKind
+  ): string {
+    return this.effectivePrompt(pset[SettingsComponent.PROMPT_SETTING_KEYS[kind]], kind);
+  }
+
+  projectPromptMatchesDefault(customValue: string, kind: ScionPromptKind): boolean {
+    return !promptsDiffer(this.effectivePrompt(customValue, kind), this.defaultPromptFor(kind));
+  }
+
+  /** Diff lines from the project prompt (removed) to the default prompt (added). */
+  promptDiff(
+    pset: { implementPromptTemplate: string; reviewPromptTemplate: string; followupPromptTemplate: string },
+    kind: ScionPromptKind
+  ): DiffLine[] {
+    return diffLines(this.projectPromptValue(pset, kind), this.defaultPromptFor(kind));
+  }
+
+  openPromptCompare(kind: ScionPromptKind): void {
+    this.comparePromptKind.set(kind);
+  }
+
+  closePromptCompare(): void {
+    this.comparePromptKind.set(null);
+  }
+
+  openPromptUpdate(kind: ScionPromptKind): void {
+    if (!this.projectService.isAdmin()) return;
+    this.updatePromptKind.set(kind);
+  }
+
+  confirmPromptUpdate(): void {
+    const kind = this.updatePromptKind();
+    this.updatePromptKind.set(null);
+    if (kind) this.applyPromptFromDefault(kind);
+  }
+
+  applyPromptFromDefault(kind: ScionPromptKind): void {
+    if (!this.projectService.isAdmin()) return;
+    this.settingsService.updateActiveProjectSetting(
+      SettingsComponent.PROMPT_SETTING_KEYS[kind],
+      this.defaultPromptFor(kind)
+    );
+  }
+
+  /** Saves a General settings default prompt; text equal to the built-in prompt is stored as "use built-in". */
+  saveUserDefaultPrompt(kind: ScionPromptKind, value: string): void {
+    const res = this.settingsService.userScionDefaults();
+    if (!res) return;
+    const key = (`${kind}_prompt_template`) as 'implement_prompt_template' | 'review_prompt_template' | 'followup_prompt_template';
+    const next = promptsDiffer(value, res.builtin[key]) ? value : '';
+    this.settingsService.updateUserScionDefault(key, next);
   }
 
   insertPlaceholder(token: string, pset: {

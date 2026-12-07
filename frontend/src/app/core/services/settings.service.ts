@@ -1,6 +1,13 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { ProjectService } from './project.service';
-import { ALL_STATUSES, ProjectSettingsModel, WorkItemStatus } from '../models/project.model';
+import { ApiService } from './api.service';
+import {
+  ALL_STATUSES,
+  ProjectSettingsModel,
+  UserScionDefaults,
+  UserScionDefaultsResponse,
+  WorkItemStatus,
+} from '../models/project.model';
 import {
   PROJECT_BACKGROUND_COLORS,
   ProjectBackgroundColorKey,
@@ -184,6 +191,45 @@ function loadInitialGeneralSettings(): GeneralAppSettings {
 })
 export class SettingsService {
   private readonly projectService = inject(ProjectService);
+  private readonly api = inject(ApiService);
+
+  /** The current user's default Scion options for new projects, plus built-in prompts (PLAN-26). */
+  readonly userScionDefaults = signal<UserScionDefaultsResponse | null>(null);
+  readonly userScionDefaultsError = signal<string>('');
+  private userScionDefaultsRequested = false;
+
+  loadUserScionDefaults(force = false): void {
+    if (this.userScionDefaultsRequested && !force) return;
+    this.userScionDefaultsRequested = true;
+    this.api.get<UserScionDefaultsResponse>('/settings/scion-defaults').subscribe({
+      next: (res) => {
+        this.userScionDefaults.set(res);
+        this.userScionDefaultsError.set('');
+      },
+      error: () => {
+        this.userScionDefaultsRequested = false;
+        this.userScionDefaultsError.set('Failed to load default Scion options');
+      },
+    });
+  }
+
+  updateUserScionDefault<K extends keyof UserScionDefaults>(key: K, value: UserScionDefaults[K]): void {
+    const current = this.userScionDefaults();
+    if (!current) return;
+    if (current.defaults[key] === value) return;
+    const nextDefaults: UserScionDefaults = { ...current.defaults, [key]: value };
+    this.userScionDefaults.set({ ...current, defaults: nextDefaults });
+    this.api.put<UserScionDefaultsResponse>('/settings/scion-defaults', nextDefaults).subscribe({
+      next: (res) => {
+        this.userScionDefaults.set(res);
+        this.userScionDefaultsError.set('');
+      },
+      error: () => {
+        this.userScionDefaults.set(current);
+        this.userScionDefaultsError.set('Failed to save default Scion options');
+      },
+    });
+  }
 
   readonly activeScope = signal<'GENERAL' | 'PROJECT'>('GENERAL');
   readonly isMobileMenuOpen = signal<boolean>(false);

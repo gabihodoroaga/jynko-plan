@@ -1,6 +1,9 @@
 package model
 
-import "time"
+import (
+	"strings"
+	"time"
+)
 
 // Project represents the top-level boundary for work tracking, documentation, and RBAC.
 type Project struct {
@@ -98,6 +101,67 @@ func DefaultProjectSettings() *ProjectSettings {
 		ImplementHarness:                 "claude",
 		ReviewHarness:                    "antigravity",
 	}
+}
+
+// ScionDefaults holds a user's default Scion options and prompt templates (PLAN-26). They are
+// copied into the settings of every new project that user creates. Empty prompt templates mean
+// "use the built-in prompt".
+type ScionDefaults struct {
+	ScionEnabled            bool      `firestore:"scion_enabled" json:"scion_enabled"`
+	ScionAlwaysAuto         bool      `firestore:"scion_always_auto" json:"scion_always_auto"`
+	DefaultGitRepoURL       string    `firestore:"default_git_repo_url" json:"default_git_repo_url"`
+	DefaultBaseBranch       string    `firestore:"default_base_branch" json:"default_base_branch"`
+	ScionProjectSlug        string    `firestore:"scion_project_slug" json:"scion_project_slug"`
+	ScionTemplate           string    `firestore:"scion_template" json:"scion_template"`
+	ImplementHarness        string    `firestore:"implement_harness" json:"implement_harness"`
+	ReviewHarness           string    `firestore:"review_harness" json:"review_harness"`
+	ImplementModel          string    `firestore:"implement_model" json:"implement_model"`
+	ReviewModel             string    `firestore:"review_model" json:"review_model"`
+	ImplementPromptTemplate string    `firestore:"implement_prompt_template" json:"implement_prompt_template"`
+	ReviewPromptTemplate    string    `firestore:"review_prompt_template" json:"review_prompt_template"`
+	FollowupPromptTemplate  string    `firestore:"followup_prompt_template" json:"followup_prompt_template"`
+	UpdatedAt               time.Time `firestore:"updated_at" json:"updated_at,omitempty"`
+}
+
+// BuiltinScionDefaults returns the Scion defaults used when a user has not saved their own.
+func BuiltinScionDefaults() *ScionDefaults {
+	d := DefaultProjectSettings()
+	return &ScionDefaults{
+		ScionEnabled:      d.ScionEnabled,
+		ScionAlwaysAuto:   d.ScionAlwaysAuto,
+		DefaultBaseBranch: d.DefaultBaseBranch,
+		ScionProjectSlug:  d.ScionProjectSlug,
+		ScionTemplate:     d.ScionTemplate,
+		ImplementHarness:  d.ImplementHarness,
+		ReviewHarness:     d.ReviewHarness,
+	}
+}
+
+// ApplyTo copies the Scion defaults into project settings. Blank required values keep the
+// settings' existing value.
+func (d *ScionDefaults) ApplyTo(s *ProjectSettings) {
+	if d == nil || s == nil {
+		return
+	}
+	keep := func(val, current string) string {
+		if strings.TrimSpace(val) == "" {
+			return current
+		}
+		return strings.TrimSpace(val)
+	}
+	s.ScionEnabled = d.ScionEnabled
+	s.ScionAlwaysAuto = d.ScionAlwaysAuto
+	s.DefaultGitRepoURL = strings.TrimSpace(d.DefaultGitRepoURL)
+	s.DefaultBaseBranch = keep(d.DefaultBaseBranch, s.DefaultBaseBranch)
+	s.ScionProjectSlug = keep(d.ScionProjectSlug, s.ScionProjectSlug)
+	s.ScionTemplate = keep(d.ScionTemplate, s.ScionTemplate)
+	s.ImplementHarness = keep(d.ImplementHarness, s.ImplementHarness)
+	s.ReviewHarness = keep(d.ReviewHarness, s.ReviewHarness)
+	s.ImplementModel = strings.TrimSpace(d.ImplementModel)
+	s.ReviewModel = strings.TrimSpace(d.ReviewModel)
+	s.ImplementPromptTemplate = d.ImplementPromptTemplate
+	s.ReviewPromptTemplate = d.ReviewPromptTemplate
+	s.FollowupPromptTemplate = d.FollowupPromptTemplate
 }
 
 // Module represents a persistent functional component or feature domain.
