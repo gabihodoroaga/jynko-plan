@@ -11,12 +11,13 @@ import { DropdownComponent, DropdownOption } from '../../shared/components/dropd
 import { StatusBadgeComponent } from '../../shared/components/status-badge.component';
 import { ModalComponent } from '../../shared/components/modal.component';
 import { YokoIconComponent } from '../../shared/icons/yoko-icon.component';
+import { CopyButtonComponent } from '../../shared/components/copy-button.component';
 import { ALL_STATUSES, Project, ProjectMember, ProjectRole, ScionDefaults } from '../../core/models/project.model';
 
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [CommonModule, FormsModule, DropdownComponent, StatusBadgeComponent, ModalComponent, YokoIconComponent],
+  imports: [CommonModule, FormsModule, DropdownComponent, StatusBadgeComponent, ModalComponent, YokoIconComponent, CopyButtonComponent],
   template: `
     <div class="w-full p-4 sm:p-6 space-y-6 bg-white min-h-full">
       <!-- Top Settings Header -->
@@ -71,15 +72,24 @@ import { ALL_STATUSES, Project, ProjectMember, ProjectRole, ScionDefaults } from
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
                 <label class="block text-xs font-medium text-slate-700 mb-1">Instance Display Name</label>
-                <input
-                  type="text"
-                  [ngModel]="gen.instanceName"
-                  [ngModelOptions]="{ updateOn: 'blur' }"
-                  (ngModelChange)="settingsService.updateGeneral('instanceName', $event)"
-                  (keydown.enter)="$any($event.target).blur()"
-                  aria-label="Instance display name"
-                  class="w-full px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-md focus:outline-none focus:border-slate-300"
-                />
+                <div class="relative">
+                  <input
+                    #instanceNameInput
+                    type="text"
+                    [ngModel]="gen.instanceName"
+                    [ngModelOptions]="{ updateOn: 'blur' }"
+                    (ngModelChange)="settingsService.updateGeneral('instanceName', $event)"
+                    (keydown.enter)="$any($event.target).blur()"
+                    aria-label="Instance display name"
+                    class="w-full px-3 pr-9 py-1.5 text-xs bg-white border border-slate-200 rounded-md focus:outline-none focus:border-slate-300"
+                  />
+                  <app-copy-button
+                    class="absolute top-1/2 right-1 -translate-y-1/2 flex"
+                    [source]="instanceNameInput"
+                    label="Copy instance display name"
+                    testId="settings-copy-instance-name"
+                  ></app-copy-button>
+                </div>
               </div>
 
               <div>
@@ -463,42 +473,69 @@ import { ALL_STATUSES, Project, ProjectMember, ProjectRole, ScionDefaults } from
               <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
                   <label class="block text-xs font-medium text-slate-700 mb-1">Project Name</label>
-                  <input
-                    type="text"
-                    [ngModel]="proj.name"
-                    [ngModelOptions]="{ updateOn: 'blur' }"
-                    (ngModelChange)="updateProjectField(proj.id, 'name', $event)"
-                    (keydown.enter)="$any($event.target).blur()"
-                    [disabled]="!projectService.isAdmin()"
-                    aria-label="Project setting name"
-                    class="w-full px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-md focus:outline-none focus:border-slate-300 disabled:opacity-60 disabled:bg-slate-50"
-                  />
+                  <div class="relative">
+                    <input
+                      #projectNameInput
+                      type="text"
+                      [ngModel]="proj.name"
+                      [ngModelOptions]="{ updateOn: 'blur' }"
+                      (ngModelChange)="updateProjectField(proj.id, 'name', $event)"
+                      (keydown.enter)="$any($event.target).blur()"
+                      [disabled]="!projectService.isAdmin()"
+                      aria-label="Project setting name"
+                      class="w-full px-3 pr-9 py-1.5 text-xs bg-white border border-slate-200 rounded-md focus:outline-none focus:border-slate-300 disabled:opacity-60 disabled:bg-slate-50"
+                    />
+                    <app-copy-button
+                      class="absolute top-1/2 right-1 -translate-y-1/2 flex"
+                      [source]="projectNameInput"
+                      label="Copy project name"
+                      testId="settings-copy-project-name"
+                    ></app-copy-button>
+                  </div>
                 </div>
                 <div>
                   <label class="block text-xs font-medium text-slate-700 mb-1">Key Prefix</label>
-                  <input
-                    type="text"
-                    [ngModel]="proj.key_prefix"
-                    [ngModelOptions]="{ updateOn: 'blur' }"
-                    (ngModelChange)="updateProjectField(proj.id, 'key_prefix', $event)"
-                    (keydown.enter)="$any($event.target).blur()"
-                    [disabled]="!projectService.isAdmin()"
-                    aria-label="Project setting key prefix"
-                    class="w-full px-3 py-1.5 text-xs font-mono uppercase bg-white border border-slate-200 rounded-md focus:outline-none focus:border-slate-300 disabled:opacity-60 disabled:bg-slate-50"
-                  />
+                  <div class="relative">
+                    <input
+                      #keyPrefixInput
+                      type="text"
+                      [ngModel]="proj.key_prefix"
+                      [ngModelOptions]="{ updateOn: 'blur' }"
+                      (ngModelChange)="updateProjectField(proj.id, 'key_prefix', $event)"
+                      (keydown.enter)="$any($event.target).blur()"
+                      [disabled]="!projectService.isAdmin()"
+                      aria-label="Project setting key prefix"
+                      class="w-full px-3 pr-9 py-1.5 text-xs font-mono uppercase bg-white border border-slate-200 rounded-md focus:outline-none focus:border-slate-300 disabled:opacity-60 disabled:bg-slate-50"
+                    />
+                    <app-copy-button
+                      class="absolute top-1/2 right-1 -translate-y-1/2 flex"
+                      [source]="keyPrefixInput"
+                      label="Copy key prefix"
+                      testId="settings-copy-key-prefix"
+                    ></app-copy-button>
+                  </div>
                 </div>
                 <div>
                   <label class="block text-xs font-medium text-slate-700 mb-1">Description</label>
-                  <input
-                    type="text"
-                    [ngModel]="proj.description"
-                    [ngModelOptions]="{ updateOn: 'blur' }"
-                    (ngModelChange)="updateProjectField(proj.id, 'description', $event)"
-                    (keydown.enter)="$any($event.target).blur()"
-                    [disabled]="!projectService.isAdmin()"
-                    aria-label="Project setting description"
-                    class="w-full px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-md focus:outline-none focus:border-slate-300 disabled:opacity-60 disabled:bg-slate-50"
-                  />
+                  <div class="relative">
+                    <input
+                      #projectDescriptionInput
+                      type="text"
+                      [ngModel]="proj.description"
+                      [ngModelOptions]="{ updateOn: 'blur' }"
+                      (ngModelChange)="updateProjectField(proj.id, 'description', $event)"
+                      (keydown.enter)="$any($event.target).blur()"
+                      [disabled]="!projectService.isAdmin()"
+                      aria-label="Project setting description"
+                      class="w-full px-3 pr-9 py-1.5 text-xs bg-white border border-slate-200 rounded-md focus:outline-none focus:border-slate-300 disabled:opacity-60 disabled:bg-slate-50"
+                    />
+                    <app-copy-button
+                      class="absolute top-1/2 right-1 -translate-y-1/2 flex"
+                      [source]="projectDescriptionInput"
+                      label="Copy project description"
+                      testId="settings-copy-project-description"
+                    ></app-copy-button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -856,80 +893,116 @@ import { ALL_STATUSES, Project, ProjectMember, ProjectRole, ScionDefaults } from
                   <label for="scion-repo-url" class="block text-xs font-medium text-slate-700 mb-1">
                     Default Git Repository URL
                   </label>
-                  <input
-                    id="scion-repo-url"
-                    type="url"
-                    name="defaultGitRepoUrl"
-                    aria-label="Default Git Repo URL"
-                    autocorrect="off"
-                    autocapitalize="none"
-                    spellcheck="false"
-                    [ngModel]="pset.defaultGitRepoUrl"
-                    [disabled]="!projectService.isAdmin()"
-                    (blur)="settingsService.updateActiveProjectSetting('defaultGitRepoUrl', $any($event.target).value.trim())"
-                    placeholder="https://github.com/org/repo"
-                    class="w-full px-3 py-1.5 text-xs font-mono border border-slate-200 rounded-md focus:outline-none focus:border-slate-300 disabled:bg-slate-50 disabled:text-slate-500"
-                  />
+                  <div class="relative">
+                    <input
+                      #repoUrlInput
+                      id="scion-repo-url"
+                      type="url"
+                      name="defaultGitRepoUrl"
+                      aria-label="Default Git Repo URL"
+                      autocorrect="off"
+                      autocapitalize="none"
+                      spellcheck="false"
+                      [ngModel]="pset.defaultGitRepoUrl"
+                      [disabled]="!projectService.isAdmin()"
+                      (blur)="settingsService.updateActiveProjectSetting('defaultGitRepoUrl', $any($event.target).value.trim())"
+                      placeholder="https://github.com/org/repo"
+                      class="w-full px-3 pr-9 py-1.5 text-xs font-mono border border-slate-200 rounded-md focus:outline-none focus:border-slate-300 disabled:bg-slate-50 disabled:text-slate-500"
+                    />
+                    <app-copy-button
+                      class="absolute top-1/2 right-1 -translate-y-1/2 flex"
+                      [source]="repoUrlInput"
+                      label="Copy default Git repository URL"
+                      testId="settings-copy-repo-url"
+                    ></app-copy-button>
+                  </div>
                 </div>
 
                 <div>
                   <label for="scion-base-branch" class="block text-xs font-medium text-slate-700 mb-1">
                     Default Base Branch
                   </label>
-                  <input
-                    id="scion-base-branch"
-                    type="text"
-                    name="defaultBaseBranch"
-                    aria-label="Default Base Branch"
-                    autocorrect="off"
-                    autocapitalize="none"
-                    spellcheck="false"
-                    [ngModel]="pset.defaultBaseBranch"
-                    [disabled]="!projectService.isAdmin()"
-                    (blur)="settingsService.updateActiveProjectSetting('defaultBaseBranch', $any($event.target).value.trim() || 'dev')"
-                    placeholder="dev"
-                    class="w-full px-3 py-1.5 text-xs font-mono border border-slate-200 rounded-md focus:outline-none focus:border-slate-300 disabled:bg-slate-50 disabled:text-slate-500"
-                  />
+                  <div class="relative">
+                    <input
+                      #baseBranchInput
+                      id="scion-base-branch"
+                      type="text"
+                      name="defaultBaseBranch"
+                      aria-label="Default Base Branch"
+                      autocorrect="off"
+                      autocapitalize="none"
+                      spellcheck="false"
+                      [ngModel]="pset.defaultBaseBranch"
+                      [disabled]="!projectService.isAdmin()"
+                      (blur)="settingsService.updateActiveProjectSetting('defaultBaseBranch', $any($event.target).value.trim() || 'dev')"
+                      placeholder="dev"
+                      class="w-full px-3 pr-9 py-1.5 text-xs font-mono border border-slate-200 rounded-md focus:outline-none focus:border-slate-300 disabled:bg-slate-50 disabled:text-slate-500"
+                    />
+                    <app-copy-button
+                      class="absolute top-1/2 right-1 -translate-y-1/2 flex"
+                      [source]="baseBranchInput"
+                      label="Copy default base branch"
+                      testId="settings-copy-base-branch"
+                    ></app-copy-button>
+                  </div>
                 </div>
 
                 <div>
                   <label for="scion-project-slug" class="block text-xs font-medium text-slate-700 mb-1">
                     Scion Project Slug
                   </label>
-                  <input
-                    id="scion-project-slug"
-                    type="text"
-                    name="scionProjectSlug"
-                    aria-label="Scion Project Slug"
-                    autocorrect="off"
-                    autocapitalize="none"
-                    spellcheck="false"
-                    [ngModel]="pset.scionProjectSlug"
-                    [disabled]="!projectService.isAdmin()"
-                    (blur)="settingsService.updateActiveProjectSetting('scionProjectSlug', $any($event.target).value.trim() || 'global')"
-                    placeholder="global"
-                    class="w-full px-3 py-1.5 text-xs font-mono border border-slate-200 rounded-md focus:outline-none focus:border-slate-300 disabled:bg-slate-50 disabled:text-slate-500"
-                  />
+                  <div class="relative">
+                    <input
+                      #projectSlugInput
+                      id="scion-project-slug"
+                      type="text"
+                      name="scionProjectSlug"
+                      aria-label="Scion Project Slug"
+                      autocorrect="off"
+                      autocapitalize="none"
+                      spellcheck="false"
+                      [ngModel]="pset.scionProjectSlug"
+                      [disabled]="!projectService.isAdmin()"
+                      (blur)="settingsService.updateActiveProjectSetting('scionProjectSlug', $any($event.target).value.trim() || 'global')"
+                      placeholder="global"
+                      class="w-full px-3 pr-9 py-1.5 text-xs font-mono border border-slate-200 rounded-md focus:outline-none focus:border-slate-300 disabled:bg-slate-50 disabled:text-slate-500"
+                    />
+                    <app-copy-button
+                      class="absolute top-1/2 right-1 -translate-y-1/2 flex"
+                      [source]="projectSlugInput"
+                      label="Copy Scion project slug"
+                      testId="settings-copy-project-slug"
+                    ></app-copy-button>
+                  </div>
                 </div>
 
                 <div>
                   <label for="scion-template" class="block text-xs font-medium text-slate-700 mb-1">
                     Scion Agent Template
                   </label>
-                  <input
-                    id="scion-template"
-                    type="text"
-                    name="scionTemplate"
-                    aria-label="Scion Template"
-                    autocorrect="off"
-                    autocapitalize="none"
-                    spellcheck="false"
-                    [ngModel]="pset.scionTemplate"
-                    [disabled]="!projectService.isAdmin()"
-                    (blur)="settingsService.updateActiveProjectSetting('scionTemplate', $any($event.target).value.trim() || 'jynko-dev')"
-                    placeholder="jynko-dev"
-                    class="w-full px-3 py-1.5 text-xs font-mono border border-slate-200 rounded-md focus:outline-none focus:border-slate-300 disabled:bg-slate-50 disabled:text-slate-500"
-                  />
+                  <div class="relative">
+                    <input
+                      #templateInput
+                      id="scion-template"
+                      type="text"
+                      name="scionTemplate"
+                      aria-label="Scion Template"
+                      autocorrect="off"
+                      autocapitalize="none"
+                      spellcheck="false"
+                      [ngModel]="pset.scionTemplate"
+                      [disabled]="!projectService.isAdmin()"
+                      (blur)="settingsService.updateActiveProjectSetting('scionTemplate', $any($event.target).value.trim() || 'jynko-dev')"
+                      placeholder="jynko-dev"
+                      class="w-full px-3 pr-9 py-1.5 text-xs font-mono border border-slate-200 rounded-md focus:outline-none focus:border-slate-300 disabled:bg-slate-50 disabled:text-slate-500"
+                    />
+                    <app-copy-button
+                      class="absolute top-1/2 right-1 -translate-y-1/2 flex"
+                      [source]="templateInput"
+                      label="Copy Scion agent template"
+                      testId="settings-copy-template"
+                    ></app-copy-button>
+                  </div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
@@ -959,40 +1032,58 @@ import { ALL_STATUSES, Project, ProjectMember, ProjectRole, ScionDefaults } from
                   <label for="scion-implement-model" class="block text-xs font-medium text-[#111827] mb-1">
                     Implement model
                   </label>
-                  <input
-                    id="scion-implement-model"
-                    type="text"
-                    name="implementModel"
-                    aria-label="Implement model"
-                    autocorrect="off"
-                    autocapitalize="none"
-                    spellcheck="false"
-                    [ngModel]="pset.implementModel"
-                    [disabled]="!projectService.isAdmin()"
-                    (blur)="settingsService.updateActiveProjectSetting('implementModel', $any($event.target).value.trim())"
-                    placeholder="Harness default (e.g. medium, claude-opus-5-5)"
-                    class="w-full px-3 py-1.5 text-xs font-mono border border-[#D1D5DB] rounded-[4px] focus:outline-none focus:border-[#3B5BDB] disabled:bg-[#F9FAFB] disabled:text-[#6B7280]"
-                  />
+                  <div class="relative">
+                    <input
+                      #implementModelInput
+                      id="scion-implement-model"
+                      type="text"
+                      name="implementModel"
+                      aria-label="Implement model"
+                      autocorrect="off"
+                      autocapitalize="none"
+                      spellcheck="false"
+                      [ngModel]="pset.implementModel"
+                      [disabled]="!projectService.isAdmin()"
+                      (blur)="settingsService.updateActiveProjectSetting('implementModel', $any($event.target).value.trim())"
+                      placeholder="Harness default (e.g. medium, claude-opus-5-5)"
+                      class="w-full px-3 pr-9 py-1.5 text-xs font-mono border border-[#D1D5DB] rounded-[4px] focus:outline-none focus:border-[#3B5BDB] disabled:bg-[#F9FAFB] disabled:text-[#6B7280]"
+                    />
+                    <app-copy-button
+                      class="absolute top-1/2 right-1 -translate-y-1/2 flex"
+                      [source]="implementModelInput"
+                      label="Copy implement model"
+                      testId="settings-copy-implement-model"
+                    ></app-copy-button>
+                  </div>
                 </div>
 
                 <div>
                   <label for="scion-review-model" class="block text-xs font-medium text-[#111827] mb-1">
                     Review model
                   </label>
-                  <input
-                    id="scion-review-model"
-                    type="text"
-                    name="reviewModel"
-                    aria-label="Review model"
-                    autocorrect="off"
-                    autocapitalize="none"
-                    spellcheck="false"
-                    [ngModel]="pset.reviewModel"
-                    [disabled]="!projectService.isAdmin()"
-                    (blur)="settingsService.updateActiveProjectSetting('reviewModel', $any($event.target).value.trim())"
-                    placeholder="Harness default (e.g. large, Gemini 4 Argon (Medium))"
-                    class="w-full px-3 py-1.5 text-xs font-mono border border-[#D1D5DB] rounded-[4px] focus:outline-none focus:border-[#3B5BDB] disabled:bg-[#F9FAFB] disabled:text-[#6B7280]"
-                  />
+                  <div class="relative">
+                    <input
+                      #reviewModelInput
+                      id="scion-review-model"
+                      type="text"
+                      name="reviewModel"
+                      aria-label="Review model"
+                      autocorrect="off"
+                      autocapitalize="none"
+                      spellcheck="false"
+                      [ngModel]="pset.reviewModel"
+                      [disabled]="!projectService.isAdmin()"
+                      (blur)="settingsService.updateActiveProjectSetting('reviewModel', $any($event.target).value.trim())"
+                      placeholder="Harness default (e.g. large, Gemini 4 Argon (Medium))"
+                      class="w-full px-3 pr-9 py-1.5 text-xs font-mono border border-[#D1D5DB] rounded-[4px] focus:outline-none focus:border-[#3B5BDB] disabled:bg-[#F9FAFB] disabled:text-[#6B7280]"
+                    />
+                    <app-copy-button
+                      class="absolute top-1/2 right-1 -translate-y-1/2 flex"
+                      [source]="reviewModelInput"
+                      label="Copy review model"
+                      testId="settings-copy-review-model"
+                    ></app-copy-button>
+                  </div>
                 </div>
 
                 <div class="sm:col-span-2 text-[11px] text-[#6B7280]">
@@ -1045,17 +1136,26 @@ import { ALL_STATUSES, Project, ProjectMember, ProjectRole, ScionDefaults } from
                       Reset to default
                     </button>
                   </div>
-                  <textarea
-                    id="scion-impl-prompt"
-                    name="implementPromptTemplate"
-                    rows="5"
-                    aria-label="Implement prompt template"
-                    [ngModel]="effectivePrompt(pset.implementPromptTemplate, 'implement')"
-                    [disabled]="!projectService.isAdmin()"
-                    (focus)="activePromptField = 'implementPromptTemplate'"
-                    (blur)="settingsService.updateActiveProjectSetting('implementPromptTemplate', $any($event.target).value)"
-                    class="w-full px-3 py-2 text-xs font-mono border border-slate-200 rounded-md focus:outline-none focus:border-slate-300 disabled:bg-slate-50 disabled:text-slate-500"
-                  ></textarea>
+                  <div class="relative">
+                    <textarea
+                      #implPromptInput
+                      id="scion-impl-prompt"
+                      name="implementPromptTemplate"
+                      rows="5"
+                      aria-label="Implement prompt template"
+                      [ngModel]="effectivePrompt(pset.implementPromptTemplate, 'implement')"
+                      [disabled]="!projectService.isAdmin()"
+                      (focus)="activePromptField = 'implementPromptTemplate'"
+                      (blur)="settingsService.updateActiveProjectSetting('implementPromptTemplate', $any($event.target).value)"
+                      class="w-full px-3 pr-9 py-2 text-xs font-mono border border-slate-200 rounded-md focus:outline-none focus:border-slate-300 disabled:bg-slate-50 disabled:text-slate-500"
+                    ></textarea>
+                    <app-copy-button
+                      class="absolute top-1.5 right-1.5 flex"
+                      [source]="implPromptInput"
+                      label="Copy implement prompt template"
+                      testId="settings-copy-implement-prompt"
+                    ></app-copy-button>
+                  </div>
                 </div>
 
                 <div>
@@ -1073,17 +1173,26 @@ import { ALL_STATUSES, Project, ProjectMember, ProjectRole, ScionDefaults } from
                       Reset to default
                     </button>
                   </div>
-                  <textarea
-                    id="scion-review-prompt"
-                    name="reviewPromptTemplate"
-                    rows="5"
-                    aria-label="Review prompt template"
-                    [ngModel]="effectivePrompt(pset.reviewPromptTemplate, 'review')"
-                    [disabled]="!projectService.isAdmin()"
-                    (focus)="activePromptField = 'reviewPromptTemplate'"
-                    (blur)="settingsService.updateActiveProjectSetting('reviewPromptTemplate', $any($event.target).value)"
-                    class="w-full px-3 py-2 text-xs font-mono border border-slate-200 rounded-md focus:outline-none focus:border-slate-300 disabled:bg-slate-50 disabled:text-slate-500"
-                  ></textarea>
+                  <div class="relative">
+                    <textarea
+                      #reviewPromptInput
+                      id="scion-review-prompt"
+                      name="reviewPromptTemplate"
+                      rows="5"
+                      aria-label="Review prompt template"
+                      [ngModel]="effectivePrompt(pset.reviewPromptTemplate, 'review')"
+                      [disabled]="!projectService.isAdmin()"
+                      (focus)="activePromptField = 'reviewPromptTemplate'"
+                      (blur)="settingsService.updateActiveProjectSetting('reviewPromptTemplate', $any($event.target).value)"
+                      class="w-full px-3 pr-9 py-2 text-xs font-mono border border-slate-200 rounded-md focus:outline-none focus:border-slate-300 disabled:bg-slate-50 disabled:text-slate-500"
+                    ></textarea>
+                    <app-copy-button
+                      class="absolute top-1.5 right-1.5 flex"
+                      [source]="reviewPromptInput"
+                      label="Copy review prompt template"
+                      testId="settings-copy-review-prompt"
+                    ></app-copy-button>
+                  </div>
                 </div>
 
                 <div>
@@ -1101,17 +1210,26 @@ import { ALL_STATUSES, Project, ProjectMember, ProjectRole, ScionDefaults } from
                       Reset to default
                     </button>
                   </div>
-                  <textarea
-                    id="scion-followup-prompt"
-                    name="followupPromptTemplate"
-                    rows="4"
-                    aria-label="Follow-up prompt template"
-                    [ngModel]="effectivePrompt(pset.followupPromptTemplate, 'followup')"
-                    [disabled]="!projectService.isAdmin()"
-                    (focus)="activePromptField = 'followupPromptTemplate'"
-                    (blur)="settingsService.updateActiveProjectSetting('followupPromptTemplate', $any($event.target).value)"
-                    class="w-full px-3 py-2 text-xs font-mono border border-slate-200 rounded-md focus:outline-none focus:border-slate-300 disabled:bg-slate-50 disabled:text-slate-500"
-                  ></textarea>
+                  <div class="relative">
+                    <textarea
+                      #followupPromptInput
+                      id="scion-followup-prompt"
+                      name="followupPromptTemplate"
+                      rows="4"
+                      aria-label="Follow-up prompt template"
+                      [ngModel]="effectivePrompt(pset.followupPromptTemplate, 'followup')"
+                      [disabled]="!projectService.isAdmin()"
+                      (focus)="activePromptField = 'followupPromptTemplate'"
+                      (blur)="settingsService.updateActiveProjectSetting('followupPromptTemplate', $any($event.target).value)"
+                      class="w-full px-3 pr-9 py-2 text-xs font-mono border border-slate-200 rounded-md focus:outline-none focus:border-slate-300 disabled:bg-slate-50 disabled:text-slate-500"
+                    ></textarea>
+                    <app-copy-button
+                      class="absolute top-1.5 right-1.5 flex"
+                      [source]="followupPromptInput"
+                      label="Copy follow-up prompt template"
+                      testId="settings-copy-followup-prompt"
+                    ></app-copy-button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1134,19 +1252,27 @@ import { ALL_STATUSES, Project, ProjectMember, ProjectRole, ScionDefaults } from
                   <div class="px-5 py-2.5 flex items-center justify-between text-xs">
                     <div class="min-w-0 flex-1 mr-3">
                       @if (projectService.isAdmin()) {
-                        <input
-                          #memberNameInput
-                          type="text"
-                          [ngModel]="mem.name"
-                          [ngModelOptions]="{ updateOn: 'blur' }"
-                          (ngModelChange)="onMemberNameChange(mem, $event, memberNameInput)"
-                          (keydown.enter)="$any($event.target).blur()"
-                          maxlength="100"
-                          aria-label="Edit member display name"
-                          [attr.data-member-email]="mem.email"
-                          title="Click to edit display name"
-                          class="w-full max-w-xs -ml-1.5 px-1.5 py-0.5 font-medium text-slate-900 bg-transparent border border-transparent rounded-md hover:border-slate-200 focus:bg-white focus:border-slate-300 focus:outline-none"
-                        />
+                        <div class="relative w-full max-w-xs -ml-1.5">
+                          <input
+                            #memberNameInput
+                            type="text"
+                            [ngModel]="mem.name"
+                            [ngModelOptions]="{ updateOn: 'blur' }"
+                            (ngModelChange)="onMemberNameChange(mem, $event, memberNameInput)"
+                            (keydown.enter)="$any($event.target).blur()"
+                            maxlength="100"
+                            aria-label="Edit member display name"
+                            [attr.data-member-email]="mem.email"
+                            title="Click to edit display name"
+                            class="w-full px-1.5 pr-9 py-0.5 font-medium text-slate-900 bg-transparent border border-transparent rounded-md hover:border-slate-200 focus:bg-white focus:border-slate-300 focus:outline-none"
+                          />
+                          <app-copy-button
+                            class="absolute top-1/2 right-1 -translate-y-1/2 flex"
+                            [source]="memberNameInput"
+                            label="Copy member display name"
+                            testId="settings-copy-member-name"
+                          ></app-copy-button>
+                        </div>
                       } @else {
                         <div class="font-medium text-slate-900">{{ mem.name }}</div>
                       }
@@ -1185,21 +1311,39 @@ import { ALL_STATUSES, Project, ProjectMember, ProjectRole, ScionDefaults } from
                   (ngSubmit)="addMember()"
                   class="p-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center gap-2"
                 >
-                  <input
-                    type="email"
-                    name="memberEmail"
-                    [(ngModel)]="newMemberEmail"
-                    required
-                    placeholder="user@organization.com"
-                    class="flex-1 min-w-[180px] px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md"
-                  />
-                  <input
-                    type="text"
-                    name="memberName"
-                    [(ngModel)]="newMemberName"
-                    placeholder="Display Name"
-                    class="w-40 px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md"
-                  />
+                  <div class="relative flex-1 min-w-[180px]">
+                    <input
+                      #memberEmailInput
+                      type="email"
+                      name="memberEmail"
+                      [(ngModel)]="newMemberEmail"
+                      required
+                      placeholder="user@organization.com"
+                      class="w-full px-2.5 pr-9 py-1.5 text-xs bg-white border border-slate-200 rounded-md"
+                    />
+                    <app-copy-button
+                      class="absolute top-1/2 right-1 -translate-y-1/2 flex"
+                      [source]="memberEmailInput"
+                      label="Copy member email"
+                      testId="settings-copy-member-email"
+                    ></app-copy-button>
+                  </div>
+                  <div class="relative w-40">
+                    <input
+                      #newMemberNameInput
+                      type="text"
+                      name="memberName"
+                      [(ngModel)]="newMemberName"
+                      placeholder="Display Name"
+                      class="w-full px-2.5 pr-9 py-1.5 text-xs bg-white border border-slate-200 rounded-md"
+                    />
+                    <app-copy-button
+                      class="absolute top-1/2 right-1 -translate-y-1/2 flex"
+                      [source]="newMemberNameInput"
+                      label="Copy member display name"
+                      testId="settings-copy-new-member-name"
+                    ></app-copy-button>
+                  </div>
                   <app-dropdown
                     [options]="roleOptions"
                     [value]="newMemberRole"

@@ -2687,6 +2687,7 @@ func CheckSettingsWithCtx(browser *rod.Browser, baseURL, outDir string, ctx *E2E
 
 			assertProjectBackgroundColorPickerWithCtx(page, &res, baseURL, ctx)
 			assertScionProjectSettingsCard(page, &res)
+			assertSettingsCopyButtons(page, &res)
 			assertMemberDisplayNameInlineEditWithCtx(page, &res, ctx)
 			assertDeleteProjectDangerZone(page, &res)
 		} else {
@@ -2789,6 +2790,48 @@ func assertScionProjectSettingsCard(page *rod.Page, res *ValidationCheckResult) 
 	} else {
 		res.Passed = false
 		res.Errors = append(res.Errors, fmt.Sprintf("Per-Project Settings missing Scion card controls: card=%v toggle=%v alwaysAuto=%v repo=%v branch=%v implModel=%v revModel=%v implPrompt=%v resets=(%v,%v,%v)", hasCard, hasToggle, hasAlwaysAutoToggle, hasRepo, hasBranch, hasImplModel, hasRevModel, hasImplPrompt, hasResetImpl, hasResetReview, hasResetFollowup))
+	}
+}
+
+// assertSettingsCopyButtons verifies PLAN-25: every text input and textarea on the
+// Settings page has an icon-only copy button, and clicking one copies the field's live value.
+func assertSettingsCopyButtons(page *rod.Page, res *ValidationCheckResult) {
+	missing := page.MustEval(`() => {
+		const fields = Array.from(document.querySelectorAll('main input, main textarea')).filter((el) => {
+			if (el.tagName === 'INPUT' && ['checkbox', 'radio', 'hidden'].includes(el.type)) return false;
+			if (el.closest('dialog')) return false;
+			return el.getBoundingClientRect().width > 0;
+		});
+		const bad = fields.filter((el) => !el.parentElement.querySelector('app-copy-button button[data-testid^="settings-copy-"]'));
+		return { total: fields.length, missing: bad.map((el) => el.getAttribute('aria-label') || el.name || el.id || el.tagName) };
+	}`)
+	total := missing.Get("total").Int()
+	missingList := missing.Get("missing").Arr()
+	if total > 0 && len(missingList) == 0 {
+		res.Assertions = append(res.Assertions, fmt.Sprintf("Settings page renders an icon-only copy button for all %d visible text inputs and textareas", total))
+	} else {
+		res.Passed = false
+		res.Errors = append(res.Errors, fmt.Sprintf("Settings inputs/textareas missing a copy button (total=%d): %v", total, missingList))
+	}
+
+	copied := page.MustEval(`async () => {
+		const input = document.querySelector('input[aria-label="Default Git Repo URL"]');
+		const btn = document.querySelector('button[data-testid="settings-copy-repo-url"]');
+		if (!input || !btn) return { ok: false, reason: 'missing input or copy button' };
+		let written = null;
+		Object.defineProperty(navigator, 'clipboard', {
+			configurable: true,
+			value: { writeText: async (v) => { written = v; } },
+		});
+		btn.click();
+		await new Promise((r) => setTimeout(r, 150));
+		return { ok: written === input.value, written, expected: input.value, copiedFlag: btn.getAttribute('data-copied') };
+	}`)
+	if copied.Get("ok").Bool() && copied.Get("copiedFlag").Str() == "true" {
+		res.Assertions = append(res.Assertions, "Clicking the Default Git Repo URL copy icon writes the input's value to the clipboard and shows the copied check state")
+	} else {
+		res.Passed = false
+		res.Errors = append(res.Errors, fmt.Sprintf("Settings copy button did not copy the input value: %v", copied.String()))
 	}
 }
 
