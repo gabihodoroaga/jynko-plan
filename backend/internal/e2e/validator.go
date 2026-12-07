@@ -2622,6 +2622,8 @@ func CheckSettingsWithCtx(browser *rod.Browser, baseURL, outDir string, ctx *E2E
 		res.Passed = false
 		res.Errors = append(res.Errors, "General App Settings view failed to render expected Preferences, Notifications, or PWA sections")
 	}
+	time.Sleep(300 * time.Millisecond)
+	assertGeneralScionDefaultsCard(page, &res)
 
 	hasPwaInstallBtn, _, _ := page.Has(`[data-testid="pwa-settings-card"] button[aria-label="Install Jynko PWA from settings"]`)
 	hasPwaCheckBtn, pwaCheckBtn, _ := page.Has(`[data-testid="pwa-settings-card"] button[aria-label="Check for PWA updates"]`)
@@ -2781,15 +2783,80 @@ func assertScionProjectSettingsCard(page *rod.Page, res *ValidationCheckResult) 
 	hasImplModel, _, _ := page.Has(`input[aria-label="Implement model"]`)
 	hasRevModel, _, _ := page.Has(`input[aria-label="Review model"]`)
 	hasImplPrompt, _, _ := page.Has(`textarea[aria-label="Implement prompt template"]`)
-	hasResetImpl, _, _ := page.Has(`button[aria-label="Reset implement prompt template"]`)
-	hasResetReview, _, _ := page.Has(`button[aria-label="Reset review prompt template"]`)
-	hasResetFollowup, _, _ := page.Has(`button[aria-label="Reset follow-up prompt template"]`)
+	// PLAN-26: each prompt template offers "Compare with default" and "Update from default".
+	promptControls := page.MustEval(`() => ['implement', 'review', 'follow-up'].every((k) =>
+		Boolean(document.querySelector('button[aria-label="Compare ' + k + ' prompt template with default"]')) &&
+		Boolean(document.querySelector('button[aria-label="Update ' + k + ' prompt template from default"]'))
+	) && document.querySelectorAll('[data-testid^="prompt-default-status-"]').length === 3`).Bool()
 
-	if hasCard && hasToggle && hasAlwaysAutoToggle && hasRepo && hasBranch && hasImplModel && hasRevModel && hasImplPrompt && hasResetImpl && hasResetReview && hasResetFollowup {
-		res.Assertions = append(res.Assertions, "Per-Project Settings renders Scion AI Agents & Slash Commands card with always-auto toggle, repo/branch/model/template inputs, and prompt reset buttons")
+	if hasCard && hasToggle && hasAlwaysAutoToggle && hasRepo && hasBranch && hasImplModel && hasRevModel && hasImplPrompt && promptControls {
+		res.Assertions = append(res.Assertions, "Per-Project Settings renders Scion AI Agents & Slash Commands card with always-auto toggle, repo/branch/model/template inputs, and Compare with default / Update from default prompt controls")
 	} else {
 		res.Passed = false
-		res.Errors = append(res.Errors, fmt.Sprintf("Per-Project Settings missing Scion card controls: card=%v toggle=%v alwaysAuto=%v repo=%v branch=%v implModel=%v revModel=%v implPrompt=%v resets=(%v,%v,%v)", hasCard, hasToggle, hasAlwaysAutoToggle, hasRepo, hasBranch, hasImplModel, hasRevModel, hasImplPrompt, hasResetImpl, hasResetReview, hasResetFollowup))
+		res.Errors = append(res.Errors, fmt.Sprintf("Per-Project Settings missing Scion card controls: card=%v toggle=%v alwaysAuto=%v repo=%v branch=%v implModel=%v revModel=%v implPrompt=%v promptDefaultControls=%v", hasCard, hasToggle, hasAlwaysAutoToggle, hasRepo, hasBranch, hasImplModel, hasRevModel, hasImplPrompt, promptControls))
+	}
+
+	// PLAN-26: "Compare with default" opens a line diff dialog between the project prompt and the default.
+	if has, cmpBtn, _ := page.Has(`button[data-testid="compare-prompt-implement-btn"]`); has && cmpBtn != nil {
+		cmpBtn.MustClick()
+		time.Sleep(300 * time.Millisecond)
+		dialog := page.MustEval(`() => {
+			const d = document.querySelector('[data-testid="prompt-compare-dialog"]');
+			if (!d) return { open: false };
+			const lines = d.querySelectorAll('[data-testid="prompt-compare-diff"] [data-diff]').length;
+			const update = d.querySelector('button[data-testid="prompt-compare-update-btn"]');
+			return { open: true, lines, hasUpdate: Boolean(update) };
+		}`)
+		if dialog.Get("open").Bool() && dialog.Get("lines").Int() > 0 && dialog.Get("hasUpdate").Bool() {
+			res.Assertions = append(res.Assertions, "Compare with default opens a diff dialog of the implement prompt against the default prompt with an Update from default action")
+		} else {
+			res.Passed = false
+			res.Errors = append(res.Errors, fmt.Sprintf("Compare with default dialog did not render a prompt diff: %v", dialog.String()))
+		}
+		page.MustEval(`() => {
+			const close = Array.from(document.querySelectorAll('[data-testid="prompt-compare-dialog"] button')).find((b) => b.textContent.trim() === 'Close');
+			if (close) close.click();
+		}`)
+		time.Sleep(200 * time.Millisecond)
+	} else {
+		res.Passed = false
+		res.Errors = append(res.Errors, "Compare with default button missing for the implement prompt template")
+	}
+}
+
+// assertGeneralScionDefaultsCard verifies PLAN-26: General settings expose the default Scion options
+// and prompt templates used for new projects.
+func assertGeneralScionDefaultsCard(page *rod.Page, res *ValidationCheckResult) {
+	state := page.MustEval(`() => {
+		const card = document.querySelector('[data-testid="general-scion-defaults-card"]');
+		if (!card) return { card: false };
+		const q = (sel) => Boolean(card.querySelector(sel));
+		const implPrompt = card.querySelector('textarea[aria-label="Default implement prompt template"]');
+		return {
+			card: true,
+			enabled: q('input[aria-label="Toggle default Scion AI Agents for new projects"]'),
+			alwaysAuto: q('input[aria-label="Toggle default always use auto Scion agent for new projects"]'),
+			repo: q('input[aria-label="Default Git Repo URL for new projects"]'),
+			branch: q('input[aria-label="Default Base Branch for new projects"]'),
+			slug: q('input[aria-label="Default Scion Project Slug for new projects"]'),
+			template: q('input[aria-label="Default Scion Template for new projects"]'),
+			implModel: q('input[aria-label="Default implement model for new projects"]'),
+			reviewModel: q('input[aria-label="Default review model for new projects"]'),
+			prompts: q('textarea[aria-label="Default implement prompt template"]') &&
+				q('textarea[aria-label="Default review prompt template"]') &&
+				q('textarea[aria-label="Default follow-up prompt template"]'),
+			implPromptFilled: Boolean(implPrompt && implPrompt.value.trim().length > 0),
+		};
+	}`)
+	ok := state.Get("card").Bool()
+	for _, k := range []string{"enabled", "alwaysAuto", "repo", "branch", "slug", "template", "implModel", "reviewModel", "prompts", "implPromptFilled"} {
+		ok = ok && state.Get(k).Bool()
+	}
+	if ok {
+		res.Assertions = append(res.Assertions, "General settings render the Default Scion Options for New Projects card with toggles, repo/branch/slug/template/model inputs and prefilled default prompt templates")
+	} else {
+		res.Passed = false
+		res.Errors = append(res.Errors, fmt.Sprintf("General Default Scion Options card incomplete: %v", state.String()))
 	}
 }
 

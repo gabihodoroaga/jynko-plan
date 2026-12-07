@@ -23,6 +23,7 @@ When Scion is enabled for a project (**Settings -> Scion AI Agents & Slash Comma
 - **Slash commands**: `/implement`, `/review`, `/plan`, `/fix`, `/ask` and `/stop`. A `/` menu in the comment box suggests them.
 - **Agent selection**: `--agent=<id|slug|auto>` reuses an existing agent or picks one automatically, and `--new` creates a new one. `--harness` and `--model` choose the harness and model; the model can be a size alias (`small`, `medium`, `large`, `extra-large`) or a concrete model ID.
 - **Project defaults**: default Git repository and base branch, Scion project and template, harness and model for implementation and review, and the prompt templates sent to agents.
+- **Defaults for new projects**: set your default Scion options and prompt templates once in **General settings**; every new project you create starts with them. In a project's settings, **Compare with default** shows a line diff of each prompt against the default, and **Update from default** replaces it.
 - **Agent status on the work item**: each item shows the agents working on it (implementation and review), their current status and a link to the agent in Scion.
 - **Feedback loop**: agents use the MCP tools to read the ticket and its attachments, move it through the workflow, post their results as comments and link the pull requests they open.
 
