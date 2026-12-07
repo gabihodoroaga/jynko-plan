@@ -52,3 +52,14 @@ Any concrete model identifier accepted by the target harness (for example `claud
 3. **Harness / Template default**: If both `--model` and the project setting are omitted/blank, Jynko omits `config.model` so Scion Hub uses the harness or template default.
 
 When creating a new agent (or passing `--new`), Jynko passes `config.model` in `POST /api/v1/agents`. When an existing bound or `--agent auto` agent is targeted with an explicit `--model` flag, Jynko sends a best-effort `PATCH /api/v1/agents/{id}` (`{"config": {"model": "..."}}`) before waking and messaging the agent.
+
+---
+
+## Defaults for New Projects
+
+**General settings -> Default Scion Options for New Projects** stores your own default Scion options (enabled, always-auto, Git repository, base branch, Scion project slug, template, harnesses, models) and prompt templates (`GET/PUT /api/v1/settings/scion-defaults`, saved per user). When you create a project, these values are copied into its settings. Existing projects are not changed.
+
+A default prompt template left empty (or equal to the built-in prompt) means "use the built-in prompt". In a project's **Scion AI Agents & Slash Commands** card, each prompt template shows whether it matches the default and offers:
+
+- **Compare with default**: a line diff between the project prompt and the default prompt (your General settings prompt, or the built-in prompt when that is empty).
+- **Update from default**: replaces the project prompt with the default prompt, after confirmation.

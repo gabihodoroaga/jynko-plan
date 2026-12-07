@@ -100,9 +100,12 @@ func main() {
 	stickyRepo := repository.NewStickyRepository(firestoreClient)
 	attachmentRepo := repository.NewAttachmentRepository(firestoreClient)
 	profileRepo := repository.NewProfileRepository(firestoreClient)
+	scionDefaultsRepo := repository.NewScionDefaultsRepository(firestoreClient)
 
 	// Services
 	projectSvc := service.NewProjectService(projectRepo)
+	scionDefaultsSvc := service.NewScionDefaultsService(scionDefaultsRepo)
+	projectSvc.SetScionDefaultsService(scionDefaultsSvc)
 	moduleSvc := service.NewModuleService(moduleRepo)
 	epicSvc := service.NewEpicService(epicRepo)
 	cycleSvc := service.NewCycleService(cycleRepo)
@@ -177,6 +180,7 @@ func main() {
 		attachmentHandler,
 		mcpSrv.HTTPHandler(),
 		scionHandler,
+		ScionDefaultsRoutes(handler.NewScionDefaultsHandler(scionDefaultsSvc)),
 	)
 
 	srv := &http.Server{
@@ -281,6 +285,7 @@ func SetupRouterWithMCP(
 }
 
 // SetupRouterWithOptions configures all Gin routes, /api/v1 middleware, optional /mcp handler, and optional Scion handler.
+// apiRoutes register extra authenticated routes on the /api/v1 group.
 func SetupRouterWithOptions(
 	cfg *config.Config,
 	projectRepo repository.ProjectRepository,
@@ -297,6 +302,7 @@ func SetupRouterWithOptions(
 	attachmentHandler *handler.AttachmentHandler,
 	mcpHandler http.Handler,
 	scionHandler *handler.ScionHandler,
+	apiRoutes ...func(api *gin.RouterGroup),
 ) *gin.Engine {
 	if !cfg.AllowDevAuth() {
 		gin.SetMode(gin.ReleaseMode)
@@ -345,6 +351,12 @@ func SetupRouterWithOptions(
 	// Auth identity & profile endpoints
 	api.GET("/auth/me", authHandler.GetMe)
 	api.PATCH("/auth/me", authHandler.UpdateMe)
+
+	for _, register := range apiRoutes {
+		if register != nil {
+			register(api)
+		}
+	}
 
 	// Top-level Projects
 	api.GET("/projects", projectHandler.ListProjects)
@@ -495,4 +507,13 @@ func SetupRouterWithOptions(
 	}
 
 	return r
+}
+
+// ScionDefaultsRoutes registers the current user's default Scion options endpoints (PLAN-26).
+// Every authenticated user manages their own defaults, so no project role is required.
+func ScionDefaultsRoutes(h *handler.ScionDefaultsHandler) func(api *gin.RouterGroup) {
+	return func(api *gin.RouterGroup) {
+		api.GET("/settings/scion-defaults", h.Get)
+		api.PUT("/settings/scion-defaults", h.Update)
+	}
 }
