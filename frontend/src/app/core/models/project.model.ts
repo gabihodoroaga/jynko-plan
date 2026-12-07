@@ -189,6 +189,34 @@ export interface ScionDefaults {
   placeholders: ScionPlaceholder[];
 }
 
+/** A user's default Scion options and prompts, copied into each new project they create (PLAN-26). */
+export interface UserScionDefaults {
+  scion_enabled: boolean;
+  scion_always_auto: boolean;
+  default_git_repo_url: string;
+  default_base_branch: string;
+  scion_project_slug: string;
+  scion_template: string;
+  implement_harness: string;
+  review_harness: string;
+  implement_model: string;
+  review_model: string;
+  implement_prompt_template: string;
+  review_prompt_template: string;
+  followup_prompt_template: string;
+}
+
+/** Response of GET/PUT /settings/scion-defaults (PLAN-26). */
+export interface UserScionDefaultsResponse {
+  defaults: UserScionDefaults;
+  builtin: {
+    implement_prompt_template: string;
+    review_prompt_template: string;
+    followup_prompt_template: string;
+  };
+  placeholders: ScionPlaceholder[];
+}
+
 export interface ScionAgent {
   id: string;
   slug?: string;

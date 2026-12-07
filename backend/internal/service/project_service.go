@@ -23,6 +23,13 @@ var (
 type ProjectService struct {
 	repo repository.ProjectRepository
 	now  func() time.Time
+	// scionDefaults, when set, seeds new projects with the creator's default Scion options (PLAN-26).
+	scionDefaults *ScionDefaultsService
+}
+
+// SetScionDefaultsService makes CreateProject apply the creator's default Scion options.
+func (s *ProjectService) SetScionDefaultsService(svc *ScionDefaultsService) {
+	s.scionDefaults = svc
 }
 
 // NewProjectService creates a new ProjectService.
@@ -90,6 +97,7 @@ func (s *ProjectService) CreateProject(ctx context.Context, creator model.UserCo
 		Settings:    model.DefaultProjectSettings(),
 		CreatedBy:   creator.UserID,
 	}
+	s.scionDefaults.ApplyToNewProject(ctx, creator, proj.Settings)
 
 	adminMember := &model.ProjectMember{
 		UserID: creator.UserID,
