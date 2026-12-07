@@ -4,6 +4,9 @@ import { YokoIconComponent } from '../icons/yoko-icon.component';
 /**
  * Icon-only button that copies the given raw text to the clipboard.
  * Shows a check icon briefly after a successful copy.
+ *
+ * Pass `source` (an <input> / <textarea> element) instead of `text` to copy the
+ * field's live value at click time, including edits that have not been saved yet (PLAN-25).
  */
 @Component({
   selector: 'app-copy-button',
@@ -16,6 +19,7 @@ import { YokoIconComponent } from '../icons/yoko-icon.component';
       [attr.aria-label]="label"
       [attr.title]="copied() ? 'Copied!' : label"
       [attr.data-copied]="copied() ? 'true' : null"
+      [attr.data-testid]="testId"
       class="inline-flex items-center justify-center w-6 h-6 rounded-[4px] bg-white border border-[#D1D5DB] text-[#4B5563] hover:text-[#2B4EC7] hover:bg-[#F9FAFB] transition-colors"
     >
       @if (copied()) {
@@ -29,13 +33,15 @@ import { YokoIconComponent } from '../icons/yoko-icon.component';
 export class CopyButtonComponent implements OnDestroy {
   @Input() text: string | null | undefined = '';
   @Input() label = 'Copy to clipboard';
+  @Input() source: { value: string } | null | undefined = null;
+  @Input() testId: string | null = null;
 
   readonly copied = signal(false);
   private resetTimer: ReturnType<typeof setTimeout> | null = null;
 
   async copy(event: Event): Promise<void> {
     event.stopPropagation();
-    const value = this.text ?? '';
+    const value = this.resolveText();
     try {
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(value);
@@ -48,6 +54,12 @@ export class CopyButtonComponent implements OnDestroy {
     this.copied.set(true);
     if (this.resetTimer) clearTimeout(this.resetTimer);
     this.resetTimer = setTimeout(() => this.copied.set(false), 1500);
+  }
+
+  /** Text to copy: the live value of `source` when provided, otherwise `text`. */
+  resolveText(): string {
+    if (this.source) return this.source.value ?? '';
+    return this.text ?? '';
   }
 
   ngOnDestroy(): void {
