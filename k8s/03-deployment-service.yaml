@@ -31,6 +31,13 @@ spec:
           envFrom:
             - configMapRef:
                 name: jynko-plan-env
+          env:
+            - name: SCION_HUB_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: jynko-plan-secrets
+                  key: SCION_HUB_TOKEN
+                  optional: true
           ports:
             - name: http
               containerPort: 8080
