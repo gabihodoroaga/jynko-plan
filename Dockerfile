@@ -3,8 +3,8 @@
 # Multi-stage build combining Angular SPA and Go HTTP Server
 # ==============================================================================
 
-# Stage 1: Build Angular Frontend (runs natively on host arch to avoid QEMU npm crashes)
-FROM --platform=$BUILDPLATFORM node:20-alpine AS frontend-builder
+# Stage 1: Build Angular Frontend
+FROM node:20-alpine AS frontend-builder
 WORKDIR /app/frontend
 
 COPY frontend/package*.json ./
@@ -14,15 +14,14 @@ COPY frontend/ ./
 RUN npm run build -- --configuration=production
 
 # Stage 2: Build Go Backend
-FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS backend-builder
-ARG TARGETARCH
+FROM golang:1.27-alpine AS backend-builder
 WORKDIR /app/backend
 
 COPY backend/go.mod backend/go.sum ./
 RUN go mod download
 
 COPY backend/ ./
-RUN CGO_ENABLED=0 GOOS=linux GOARCH=${TARGETARCH:-amd64} go build -trimpath -ldflags="-s -w" -o /jynko-server ./cmd/server/main.go
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /jynko-server ./cmd/server/main.go
 
 # Stage 3: Minimal Non-Root Production Container
 FROM alpine:3.20
