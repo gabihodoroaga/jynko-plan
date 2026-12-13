@@ -12,10 +12,13 @@ import { PwaService } from './core/services/pwa.service';
 import { ModalComponent } from './shared/components/modal.component';
 import { DropdownComponent, DropdownOption } from './shared/components/dropdown.component';
 import { YokoIconComponent } from './shared/icons/yoko-icon.component';
+import { PendingAttachmentsComponent } from './features/work-items/work-item-attachments/pending-attachments.component';
+import { AttachmentService } from './core/services/attachment.service';
 import {
   ALL_PRIORITIES,
   ALL_STATUSES,
   Project,
+  WorkItem,
   WorkItemPriority,
   WorkItemStatus,
 } from './core/models/project.model';
@@ -32,6 +35,7 @@ import {
     ModalComponent,
     DropdownComponent,
     YokoIconComponent,
+    PendingAttachmentsComponent,
   ],
   template: `
     @if (authService.isSignedOut() || isSignedOutRoute()) {
@@ -883,9 +887,10 @@ import {
         [isOpen]="workItemService.isQuickCreateOpen()"
         title="Create work item"
         maxWidth="max-w-2xl"
-        (closed)="workItemService.isQuickCreateOpen.set(false)"
+        (closed)="closeQuickCreate()"
       >
         <form (ngSubmit)="submitQuickCreate()" class="space-y-3.5">
+          <fieldset class="space-y-3.5 min-w-0" [disabled]="quickCreateBusy() || !!quickCreatedItem()">
           <div>
             <label for="quick-create-title" class="block text-xs font-medium text-[#111827] mb-1">Title</label>
             <input
@@ -1012,20 +1017,52 @@ import {
               />
             </div>
           </div>
+          </fieldset>
 
-          <div class="flex justify-end gap-2 pt-3 border-t border-[#ECEEF2]">
+          <!-- PLAN-28: files are uploaded to the work item right after it is created -->
+          <app-pending-attachments
+            [(files)]="newAttachments"
+            [disabled]="quickCreateBusy()"
+            [failed]="failedAttachmentNames()"
+          ></app-pending-attachments>
+
+          @if (quickCreateError()) {
+            <div
+              role="alert"
+              data-testid="quick-create-error"
+              class="px-2.5 py-1.5 rounded-[4px] bg-[#FFF5F5] border border-[#FFC9C9] text-xs text-[#C92A2A]"
+            >
+              {{ quickCreateError() }}
+            </div>
+          }
+
+          <div class="flex items-center justify-end gap-2 pt-3 border-t border-[#ECEEF2]">
+            @if (quickCreateBusy() && quickCreateStatus()) {
+              <span class="mr-auto text-[11px] text-[#4B5563] truncate" aria-live="polite" data-testid="quick-create-status">
+                {{ quickCreateStatus() }}
+              </span>
+            }
             <button
               type="button"
-              (click)="workItemService.isQuickCreateOpen.set(false)"
+              (click)="closeQuickCreate()"
               class="jynko-btn-outline jynko-btn-compact"
             >
-              Cancel
+              {{ quickCreatedItem() ? 'Close' : 'Cancel' }}
             </button>
             <button
               type="submit"
+              [disabled]="quickCreateBusy() || (!!quickCreatedItem() && newAttachments().length === 0)"
+              [attr.aria-busy]="quickCreateBusy()"
+              data-testid="quick-create-submit"
               class="jynko-btn-primary jynko-btn-compact"
             >
-              Create work item
+              @if (quickCreateBusy()) {
+                {{ quickCreatedItem() ? 'Uploading...' : 'Creating...' }}
+              } @else if (quickCreatedItem()) {
+                Retry failed uploads
+              } @else {
+                Create work item
+              }
             </button>
           </div>
         </form>
@@ -1188,6 +1225,7 @@ export class AppComponent implements OnInit, OnDestroy {
   readonly settingsService = inject(SettingsService);
   readonly pwaService = inject(PwaService);
   private readonly router = inject(Router);
+  private readonly attachmentService = inject(AttachmentService);
   private readonly ngZone = inject(NgZone);
 
   @ViewChild('pwaToastEl') pwaToastRef?: ElementRef<HTMLElement>;
@@ -1253,6 +1291,9 @@ export class AppComponent implements OnInit, OnDestroy {
     effect(() => {
       if (this.workItemService.isQuickCreateOpen()) {
         untracked(() => {
+          if (!this.quickCreateBusy()) {
+            this.resetQuickCreateAttachments();
+          }
           const pset = this.settingsService.activeProjectSettings();
           if (ALL_STATUSES.some((s) => s.value === pset.defaultNewItemStatus)) {
             this.newStatus = pset.defaultNewItemStatus as WorkItemStatus;
@@ -1321,6 +1362,15 @@ export class AppComponent implements OnInit, OnDestroy {
   newEstimate = 1;
   newStartDate = '';
   newDueDate = '';
+
+  // PLAN-28: attachments queued in the Create work item dialog
+  readonly newAttachments = signal<File[]>([]);
+  readonly quickCreateBusy = signal<boolean>(false);
+  readonly quickCreateStatus = signal<string>('');
+  readonly quickCreateError = signal<string | null>(null);
+  readonly failedAttachmentNames = signal<string[]>([]);
+  /** Item created by the dialog whose attachment uploads partly failed; retries upload to it. */
+  readonly quickCreatedItem = signal<WorkItem | null>(null);
 
   readonly isUserMenuOpen = signal<boolean>(false);
   readonly isSwitchAccountOpen = signal<boolean>(false);
@@ -1869,9 +1919,17 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   submitQuickCreate(): void {
+    if (this.quickCreateBusy()) return;
+    const created = this.quickCreatedItem();
+    if (created) {
+      // Retry the uploads that failed for the item created earlier.
+      this.uploadQuickCreateAttachments(created);
+      return;
+    }
     const title = this.newTitle.trim();
     if (!title) return;
-    this.workItemService.createItem({
+    const files = this.newAttachments();
+    const input = {
       title,
       description: this.newDescription.trim(),
       status: this.newStatus,
@@ -1880,14 +1938,79 @@ export class AppComponent implements OnInit, OnDestroy {
       estimate: this.newEstimate,
       start_date: this.newStartDate || undefined,
       due_date: this.newDueDate || undefined,
+    };
+    if (files.length === 0) {
+      this.workItemService.createItem(input);
+      this.resetQuickCreateForm();
+      this.workItemService.isQuickCreateOpen.set(false);
+      return;
+    }
+    // With attachments, keep the dialog open until the item exists and its files are uploaded.
+    this.quickCreateError.set(null);
+    this.quickCreateBusy.set(true);
+    this.quickCreateStatus.set('Creating work item...');
+    this.workItemService.createItem(input, {
+      onSuccess: (item) => this.uploadQuickCreateAttachments(item),
+      onError: (message) => {
+        this.quickCreateBusy.set(false);
+        this.quickCreateStatus.set('');
+        this.quickCreateError.set(message);
+      },
     });
+  }
+
+  private uploadQuickCreateAttachments(item: WorkItem): void {
+    const files = this.newAttachments();
+    this.quickCreatedItem.set(item);
+    this.quickCreateError.set(null);
+    this.failedAttachmentNames.set([]);
+    this.quickCreateBusy.set(true);
+    this.attachmentService
+      .uploadMany(item.project_id, files, item.id, (file, index) =>
+        this.quickCreateStatus.set(`Uploading ${index + 1} of ${files.length}: ${file.name}`)
+      )
+      .subscribe((result) => {
+        this.quickCreateBusy.set(false);
+        this.quickCreateStatus.set('');
+        if (result.failed.length === 0) {
+          this.resetQuickCreateForm();
+          this.workItemService.isQuickCreateOpen.set(false);
+          return;
+        }
+        this.newAttachments.set(result.failed.map((f) => f.file));
+        this.failedAttachmentNames.set(result.failed.map((f) => f.file.name));
+        this.quickCreateError.set(
+          `Created ${item.key}, but ${result.failed.length} attachment(s) failed to upload: ` +
+            result.failed.map((f) => `${f.file.name} (${f.error})`).join('; ') +
+            '. Retry, or close and attach them from the work item.'
+        );
+      });
+  }
+
+  closeQuickCreate(): void {
+    this.workItemService.isQuickCreateOpen.set(false);
+    if (this.quickCreatedItem() && !this.quickCreateBusy()) {
+      // The item already exists; start the next dialog from a clean form.
+      this.resetQuickCreateForm();
+    }
+  }
+
+  private resetQuickCreateForm(): void {
     this.newTitle = '';
     this.newDescription = '';
     this.newCycleId = '';
     this.newEstimate = 1;
     this.newStartDate = '';
     this.newDueDate = '';
-    this.workItemService.isQuickCreateOpen.set(false);
+    this.resetQuickCreateAttachments();
+  }
+
+  private resetQuickCreateAttachments(): void {
+    this.newAttachments.set([]);
+    this.quickCreatedItem.set(null);
+    this.quickCreateError.set(null);
+    this.quickCreateStatus.set('');
+    this.failedAttachmentNames.set([]);
   }
 
   syncGrowableTextarea(event: Event): void {
