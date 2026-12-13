@@ -887,6 +887,7 @@ import {
         [isOpen]="workItemService.isQuickCreateOpen()"
         title="Create work item"
         maxWidth="max-w-2xl"
+        [dismissible]="!quickCreateBusy()"
         (closed)="closeQuickCreate()"
       >
         <form (ngSubmit)="submitQuickCreate()" class="space-y-3.5">
@@ -1045,6 +1046,7 @@ import {
             <button
               type="button"
               (click)="closeQuickCreate()"
+              [disabled]="quickCreateBusy()"
               class="jynko-btn-outline jynko-btn-compact"
             >
               {{ quickCreatedItem() ? 'Close' : 'Cancel' }}
@@ -1928,7 +1930,6 @@ export class AppComponent implements OnInit, OnDestroy {
     }
     const title = this.newTitle.trim();
     if (!title) return;
-    const files = this.newAttachments();
     const input = {
       title,
       description: this.newDescription.trim(),
@@ -1939,13 +1940,8 @@ export class AppComponent implements OnInit, OnDestroy {
       start_date: this.newStartDate || undefined,
       due_date: this.newDueDate || undefined,
     };
-    if (files.length === 0) {
-      this.workItemService.createItem(input);
-      this.resetQuickCreateForm();
-      this.workItemService.isQuickCreateOpen.set(false);
-      return;
-    }
-    // With attachments, keep the dialog open until the item exists and its files are uploaded.
+    // Keep the dialog open until the item exists (and its files are uploaded) so a failed
+    // create is reported in the dialog instead of being lost.
     this.quickCreateError.set(null);
     this.quickCreateBusy.set(true);
     this.quickCreateStatus.set('Creating work item...');
@@ -1988,8 +1984,11 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   closeQuickCreate(): void {
+    // The dialog cannot be dismissed while the item is being created or its files uploaded,
+    // so a late result never lands in a closed dialog.
+    if (this.quickCreateBusy()) return;
     this.workItemService.isQuickCreateOpen.set(false);
-    if (this.quickCreatedItem() && !this.quickCreateBusy()) {
+    if (this.quickCreatedItem()) {
       // The item already exists; start the next dialog from a clean form.
       this.resetQuickCreateForm();
     }

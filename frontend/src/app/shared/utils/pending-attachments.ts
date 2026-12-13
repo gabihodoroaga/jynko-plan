@@ -57,3 +57,19 @@ export function formatFileSize(bytes: number): string {
 export function totalFileSize(files: PendingFileLike[]): number {
   return files.reduce((sum, f) => sum + (f.size || 0), 0);
 }
+
+/** Minimal node shape for drop-area checks (a DOM `Node` satisfies it). */
+export interface ContainsLike {
+  contains(other: unknown): boolean;
+}
+
+/**
+ * True when a `dragleave` really leaves the drop area: the pointer moved to an element outside
+ * `container` (or out of the window, where `relatedTarget` is null), not onto one of its children.
+ */
+export function isLeavingDropArea(container: unknown, relatedTarget: unknown): boolean {
+  if (!relatedTarget || !container || typeof (container as ContainsLike).contains !== 'function') {
+    return true;
+  }
+  return !(container as ContainsLike).contains(relatedTarget);
+}

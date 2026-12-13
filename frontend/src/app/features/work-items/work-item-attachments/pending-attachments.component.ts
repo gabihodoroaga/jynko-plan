@@ -1,7 +1,7 @@
 import { Component, input, model, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { YokoIconComponent } from '../../../shared/icons/yoko-icon.component';
-import { addPendingFiles, formatFileSize } from '../../../shared/utils/pending-attachments';
+import { addPendingFiles, formatFileSize, isLeavingDropArea } from '../../../shared/utils/pending-attachments';
 
 /**
  * Attachments section of the Create work item dialog (PLAN-28).
@@ -131,7 +131,11 @@ export class PendingAttachmentsComponent {
 
   onDragLeave(event: DragEvent): void {
     event.preventDefault();
-    this.isDragOver.set(false);
+    // Moving between child elements fires dragleave on the container; only reset when the
+    // pointer actually leaves the drop area.
+    if (isLeavingDropArea(event.currentTarget, event.relatedTarget)) {
+      this.isDragOver.set(false);
+    }
   }
 
   onDrop(event: DragEvent): void {
