@@ -11,7 +11,7 @@ spec:
       namespace: default
       sectionName: https
   hostnames:
-    - plan.example.com
+    - plan.YOUR_DOMAIN
   rules:
     - matches:
         - path:
