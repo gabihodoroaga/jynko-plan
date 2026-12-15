@@ -1,10 +1,11 @@
-import { Component, input, model, signal } from '@angular/core';
+import { Component, input, model, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { YokoIconComponent } from '../../../shared/icons/yoko-icon.component';
 import { addPendingFiles, formatFileSize, isLeavingDropArea } from '../../../shared/utils/pending-attachments';
 
 /**
- * Attachments section of the Create work item dialog (PLAN-28).
+ * Attachments section of the Create work item dialog (PLAN-28), shown just below the description
+ * like the Attachments section of the work item page.
  * Files are only queued here; the dialog uploads them once the work item has been created.
  */
 @Component({
@@ -100,20 +101,28 @@ export class PendingAttachmentsComponent {
   /** File names whose upload failed after the item was created. */
   readonly failed = input<string[]>([]);
 
+  /** Emitted with a file the user removed from the queue (so the dialog can drop its reference). */
+  readonly removed = output<File>();
+
   readonly rejected = signal<string[]>([]);
   readonly isDragOver = signal<boolean>(false);
 
-  add(incoming: File[]): void {
-    if (this.disabled() || incoming.length === 0) return;
-    const result = addPendingFiles(this.files(), incoming);
+  /** Queues `incoming` and returns the files that were actually added. */
+  add(incoming: File[]): File[] {
+    if (this.disabled() || incoming.length === 0) return [];
+    const before = this.files();
+    const result = addPendingFiles(before, incoming);
     this.rejected.set(result.rejected);
     this.files.set(result.files);
+    return result.files.slice(before.length);
   }
 
   remove(index: number): void {
     if (this.disabled()) return;
+    const file = this.files()[index];
     this.files.set(this.files().filter((_, i) => i !== index));
     this.rejected.set([]);
+    if (file) this.removed.emit(file);
   }
 
   onFileInputChange(event: Event): void {

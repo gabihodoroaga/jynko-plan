@@ -22,6 +22,8 @@ import {
   WorkItemPriority,
   WorkItemStatus,
 } from './core/models/project.model';
+import { createPendingAttachmentRef, removePendingAttachmentRef } from './shared/utils/pending-attachments';
+import { insertUploadPlaceholder } from './shared/utils/upload-placeholder';
 
 @Component({
   selector: 'app-root',
@@ -906,7 +908,29 @@ import {
           </div>
 
           <div>
-            <label for="quick-create-description" class="block text-xs font-medium text-[#111827] mb-1">Description (Markdown)</label>
+            <div class="flex items-center justify-between mb-1">
+              <label for="quick-create-description" class="block text-xs font-medium text-[#111827]">Description (Markdown)</label>
+              <!-- PLAN-28: same "Attach file" link as the work item page description -->
+              <input
+                #quickCreateDescFileInput
+                type="file"
+                multiple
+                class="hidden"
+                data-testid="quick-create-description-file-input"
+                (change)="onQuickCreateDescFileInputChange($event)"
+              />
+              <button
+                type="button"
+                (click)="quickCreateDescFileInput.click()"
+                aria-label="Attach file to description"
+                class="text-[11px] text-[#6B7280] hover:text-[#3B5BDB] disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1 transition-colors"
+              >
+                <svg class="w-3 h-3 text-[#9CA3AF]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+                </svg>
+                <span>Attach file</span>
+              </button>
+            </div>
             <div
               class="growable-textarea text-xs font-mono leading-relaxed"
               [attr.data-replicated-value]="newDescription || ''"
@@ -916,11 +940,27 @@ import {
                 name="description"
                 [(ngModel)]="newDescription"
                 (input)="syncGrowableTextarea($event)"
-                placeholder="Describe acceptance criteria and technical details..."
+                (paste)="onQuickCreateDescPaste($event)"
+                (drop)="onQuickCreateDescDrop($event)"
+                (dragover)="$event.preventDefault()"
+                placeholder="Describe acceptance criteria and technical details... (Drop files or paste images here)"
                 class="auto-grow-description w-full min-h-[160px] max-h-[200vh] px-3 py-2 text-xs font-mono leading-relaxed bg-white text-[#111827] border border-[#D1D5DB] rounded-[4px] focus:outline-none focus:border-[#3B5BDB] resize-y"
               ></textarea>
             </div>
           </div>
+          </fieldset>
+
+          <!-- PLAN-28: Attachments section just below the description (as on the work item page);
+               files are uploaded to the work item right after it is created -->
+          <app-pending-attachments
+            #quickCreateAttachments
+            [(files)]="newAttachments"
+            [disabled]="quickCreateBusy()"
+            [failed]="failedAttachmentNames()"
+            (removed)="onQuickCreateAttachmentRemoved($event)"
+          ></app-pending-attachments>
+
+          <fieldset class="space-y-3.5 min-w-0" [disabled]="quickCreateBusy() || !!quickCreatedItem()">
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
@@ -1019,13 +1059,6 @@ import {
             </div>
           </div>
           </fieldset>
-
-          <!-- PLAN-28: files are uploaded to the work item right after it is created -->
-          <app-pending-attachments
-            [(files)]="newAttachments"
-            [disabled]="quickCreateBusy()"
-            [failed]="failedAttachmentNames()"
-          ></app-pending-attachments>
 
           @if (quickCreateError()) {
             <div
@@ -1373,6 +1406,11 @@ export class AppComponent implements OnInit, OnDestroy {
   readonly failedAttachmentNames = signal<string[]>([]);
   /** Item created by the dialog whose attachment uploads partly failed; retries upload to it. */
   readonly quickCreatedItem = signal<WorkItem | null>(null);
+  /** Description saved on `quickCreatedItem`; its pending references are replaced as files upload. */
+  private quickCreatedDescription = '';
+  /** Markdown reference inserted into the description for each file attached from it. */
+  private readonly pendingAttachmentRefs = new Map<File, string>();
+  @ViewChild('quickCreateAttachments') quickCreateAttachmentsRef?: PendingAttachmentsComponent;
 
   readonly isUserMenuOpen = signal<boolean>(false);
   readonly isSwitchAccountOpen = signal<boolean>(false);
@@ -1946,7 +1984,10 @@ export class AppComponent implements OnInit, OnDestroy {
     this.quickCreateBusy.set(true);
     this.quickCreateStatus.set('Creating work item...');
     this.workItemService.createItem(input, {
-      onSuccess: (item) => this.uploadQuickCreateAttachments(item),
+      onSuccess: (item) => {
+        this.quickCreatedDescription = item.description ?? input.description;
+        this.uploadQuickCreateAttachments(item);
+      },
       onError: (message) => {
         this.quickCreateBusy.set(false);
         this.quickCreateStatus.set('');
@@ -1968,6 +2009,15 @@ export class AppComponent implements OnInit, OnDestroy {
       .subscribe((result) => {
         this.quickCreateBusy.set(false);
         this.quickCreateStatus.set('');
+        // Swap the references to uploaded files for the attachments' real markdown.
+        this.updateQuickCreatedDescription(item, (desc) => {
+          for (const { file, attachment } of result.uploadedFiles) {
+            const ref = this.pendingAttachmentRefs.get(file);
+            this.pendingAttachmentRefs.delete(file);
+            if (ref && desc.includes(ref)) desc = desc.replace(ref, () => attachment.markdown);
+          }
+          return desc;
+        });
         if (result.failed.length === 0) {
           this.resetQuickCreateForm();
           this.workItemService.isQuickCreateOpen.set(false);
@@ -1988,7 +2038,15 @@ export class AppComponent implements OnInit, OnDestroy {
     // so a late result never lands in a closed dialog.
     if (this.quickCreateBusy()) return;
     this.workItemService.isQuickCreateOpen.set(false);
-    if (this.quickCreatedItem()) {
+    const created = this.quickCreatedItem();
+    if (created) {
+      // Files that never uploaded: mark their references in the item, as the work item page does.
+      this.updateQuickCreatedDescription(created, (desc) => {
+        for (const [file, ref] of this.pendingAttachmentRefs) {
+          if (desc.includes(ref)) desc = desc.replace(ref, () => `[Upload failed: ${file.name}]`);
+        }
+        return desc;
+      });
       // The item already exists; start the next dialog from a clean form.
       this.resetQuickCreateForm();
     }
@@ -2005,11 +2063,82 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   private resetQuickCreateAttachments(): void {
+    // Queued files are dropped, so drop their references from the description too.
+    for (const ref of this.pendingAttachmentRefs.values()) {
+      this.newDescription = removePendingAttachmentRef(this.newDescription, ref);
+    }
+    this.pendingAttachmentRefs.clear();
+    this.quickCreatedDescription = '';
     this.newAttachments.set([]);
     this.quickCreatedItem.set(null);
     this.quickCreateError.set(null);
     this.quickCreateStatus.set('');
     this.failedAttachmentNames.set([]);
+  }
+
+  // PLAN-28: attaching from the description works like on the work item page: the file is listed in
+  // the Attachments section below and a reference is added to the description. The reference is
+  // replaced by the attachment's markdown once the file is uploaded to the created item.
+  onQuickCreateDescFileInputChange(event: Event): void {
+    const el = event.target as HTMLInputElement;
+    if (el.files && el.files.length > 0) {
+      this.attachFilesToQuickCreateDescription(Array.from(el.files));
+    }
+    el.value = '';
+  }
+
+  onQuickCreateDescPaste(event: ClipboardEvent): void {
+    const items = event.clipboardData?.items;
+    if (!items) return;
+    const files: File[] = [];
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].kind === 'file') {
+        const file = items[i].getAsFile();
+        if (file) files.push(file);
+      }
+    }
+    if (files.length > 0) {
+      event.preventDefault();
+      this.attachFilesToQuickCreateDescription(files);
+    }
+  }
+
+  onQuickCreateDescDrop(event: DragEvent): void {
+    if (event.dataTransfer?.files && event.dataTransfer.files.length > 0) {
+      event.preventDefault();
+      this.attachFilesToQuickCreateDescription(Array.from(event.dataTransfer.files));
+    }
+  }
+
+  private attachFilesToQuickCreateDescription(files: File[]): void {
+    if (this.quickCreateBusy() || this.quickCreatedItem()) return;
+    const added = this.quickCreateAttachmentsRef?.add(files) ?? [];
+    for (const file of added) {
+      const ref = createPendingAttachmentRef(file.name);
+      this.pendingAttachmentRefs.set(file, ref);
+      this.newDescription = insertUploadPlaceholder(this.newDescription, ref);
+    }
+  }
+
+  onQuickCreateAttachmentRemoved(file: File): void {
+    const ref = this.pendingAttachmentRefs.get(file);
+    if (!ref) return;
+    this.pendingAttachmentRefs.delete(file);
+    const created = this.quickCreatedItem();
+    if (created) {
+      this.updateQuickCreatedDescription(created, (desc) => removePendingAttachmentRef(desc, ref));
+    } else {
+      this.newDescription = removePendingAttachmentRef(this.newDescription, ref);
+    }
+  }
+
+  /** Applies `change` to the created item's description and saves it when it changed. */
+  private updateQuickCreatedDescription(item: WorkItem, change: (desc: string) => string): void {
+    const before = this.quickCreatedDescription;
+    const after = change(before);
+    if (after === before) return;
+    this.quickCreatedDescription = after;
+    this.workItemService.updateItem(item.id, { description: after });
   }
 
   syncGrowableTextarea(event: Event): void {

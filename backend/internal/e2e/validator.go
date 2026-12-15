@@ -3285,9 +3285,11 @@ func assertCommentPasteUpload(scope interface {
 	}`)
 }
 
-// assertCreateWorkItemWithAttachments verifies PLAN-28: the Create work item dialog has an Attachments
-// section where files can be queued and removed, and creating the item uploads the queued files to it.
-// The created work item is deleted afterwards.
+// assertCreateWorkItemWithAttachments verifies PLAN-28: like the work item page, the Create work item
+// dialog has an "Attach file" link at the top right of the description that adds a reference to the
+// description, and an Attachments section just below the description where queued files are listed
+// and can be removed (removing one drops its reference). Creating the item uploads the queued files to
+// it and replaces the reference with the attachment's markdown. The created work item is deleted afterwards.
 func assertCreateWorkItemWithAttachments(page *rod.Page, baseURL string, ctx *E2EContext, res *ValidationCheckResult) {
 	has, createBtn, _ := page.Has(`main [data-testid="page-primary-action-btn"]`)
 	if !has || createBtn == nil {
@@ -3305,10 +3307,11 @@ func assertCreateWorkItemWithAttachments(page *rod.Page, baseURL string, ctx *E2
 	}
 	hasSection, _, _ := modal.Has(`[data-testid="create-item-attachments"]`)
 	hasAttachBtn, _, _ := modal.Has(`button[aria-label="Attach files to new work item"]`)
-	fileInput, inputErr := modal.Element(`input[data-testid="create-item-attachment-input"]`)
-	if !hasSection || !hasAttachBtn || inputErr != nil {
+	hasDescAttach, _, _ := modal.Has(`button[aria-label="Attach file to description"]`)
+	fileInput, inputErr := modal.Element(`input[data-testid="quick-create-description-file-input"]`)
+	if !hasSection || !hasAttachBtn || !hasDescAttach || inputErr != nil {
 		res.Passed = false
-		res.Errors = append(res.Errors, fmt.Sprintf("PLAN-28: Create work item dialog Attachments section missing: section=%v attachBtn=%v input=%v", hasSection, hasAttachBtn, inputErr == nil))
+		res.Errors = append(res.Errors, fmt.Sprintf("PLAN-28: Create work item dialog attachments missing: section=%v attachBtn=%v descAttach=%v descInput=%v", hasSection, hasAttachBtn, hasDescAttach, inputErr == nil))
 		if hasClose, closeBtn, _ := modal.Has(`button[aria-label="Close modal"]`); hasClose && closeBtn != nil {
 			closeBtn.MustClick()
 		}
@@ -3324,12 +3327,29 @@ func assertCreateWorkItemWithAttachments(page *rod.Page, baseURL string, ctx *E2
 	fileInput.MustSetFiles(specPath, extraPath)
 	time.Sleep(250 * time.Millisecond)
 	listed := modal.MustEval(`() => Array.from(this.querySelectorAll('[data-testid="create-item-attachment"]')).map((li) => li.textContent).join('|')`).Str()
+	descValue := func() string {
+		return modal.MustElement(`#quick-create-description`).MustEval(`() => this.value`).Str()
+	}
+	descWithRefs := descValue()
+	// The Attachments section sits just below the description, as on the work item page.
+	belowDesc := modal.MustEval(`() => {
+		const d = this.querySelector('#quick-create-description');
+		const a = this.querySelector('[data-testid="create-item-attachments"]');
+		return !!(d && a && (d.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING) && a.getBoundingClientRect().top >= d.getBoundingClientRect().bottom);
+	}`).Bool()
+	if strings.Contains(descWithRefs, "![Attachment e2e-spec.txt #") && strings.Contains(descWithRefs, "![Attachment e2e-extra.txt #") && belowDesc {
+		res.Assertions = append(res.Assertions, "Create work item dialog: 'Attach file' on the description adds a reference to the description and lists the file in the Attachments section below it")
+	} else {
+		res.Passed = false
+		res.Errors = append(res.Errors, fmt.Sprintf("PLAN-28: description attach did not add references / section not below description: description=%q belowDesc=%v", descWithRefs, belowDesc))
+	}
 
 	removed := false
 	if hasRemove, removeBtn, _ := modal.Has(`button[aria-label="Remove attachment e2e-extra.txt"]`); hasRemove && removeBtn != nil {
 		removeBtn.MustClick()
 		time.Sleep(150 * time.Millisecond)
-		removed = modal.MustEval(`() => this.querySelectorAll('[data-testid="create-item-attachment"]').length`).Int() == 1
+		removed = modal.MustEval(`() => this.querySelectorAll('[data-testid="create-item-attachment"]').length`).Int() == 1 &&
+			!strings.Contains(descValue(), "e2e-extra.txt")
 	}
 	if strings.Contains(listed, "e2e-spec.txt") && strings.Contains(listed, "e2e-extra.txt") && removed {
 		res.Assertions = append(res.Assertions, "Create work item dialog has an Attachments section where files can be attached and removed before creating")
@@ -3362,18 +3382,28 @@ func assertCreateWorkItemWithAttachments(page *rod.Page, baseURL string, ctx *E2
 
 	apiBase := e2eBackendBaseURLFor(baseURL) + "/api/v1/projects/" + ctx.ProjectID
 	itemID := ""
-	if resp, err := e2eDoRequest(http.MethodGet, apiBase+"/items"); err == nil {
-		var items []struct {
-			ID    string `json:"id"`
-			Title string `json:"title"`
-		}
-		_ = json.NewDecoder(resp.Body).Decode(&items)
-		_ = resp.Body.Close()
-		for _, it := range items {
-			if it.Title == title {
-				itemID = it.ID
+	itemDescription := ""
+	// The description is saved again after the upload; allow it a moment to land.
+	for attempt := 0; attempt < 10; attempt++ {
+		if resp, err := e2eDoRequest(http.MethodGet, apiBase+"/items"); err == nil {
+			var items []struct {
+				ID          string `json:"id"`
+				Title       string `json:"title"`
+				Description string `json:"description"`
+			}
+			_ = json.NewDecoder(resp.Body).Decode(&items)
+			_ = resp.Body.Close()
+			for _, it := range items {
+				if it.Title == title {
+					itemID = it.ID
+					itemDescription = it.Description
+				}
 			}
 		}
+		if itemID == "" || strings.Contains(itemDescription, "[e2e-spec.txt](/api/v1/projects/") || !closed {
+			break
+		}
+		time.Sleep(300 * time.Millisecond)
 	}
 	attachmentNames := []string{}
 	if itemID != "" {
@@ -3393,6 +3423,13 @@ func assertCreateWorkItemWithAttachments(page *rod.Page, baseURL string, ctx *E2
 				attachmentNames = append(attachmentNames, a.FileName)
 			}
 		}
+	}
+	if itemID != "" && strings.Contains(itemDescription, "[e2e-spec.txt](/api/v1/projects/"+ctx.ProjectID+"/attachments/") &&
+		!strings.Contains(itemDescription, "![Attachment e2e-spec.txt #") {
+		res.Assertions = append(res.Assertions, "The description reference is replaced by the uploaded attachment's markdown link")
+	} else if closed {
+		res.Passed = false
+		res.Errors = append(res.Errors, fmt.Sprintf("PLAN-28: description reference not replaced by attachment link: description=%q", itemDescription))
 	}
 	if closed && itemID != "" && len(attachmentNames) == 1 && attachmentNames[0] == "e2e-spec.txt" {
 		res.Assertions = append(res.Assertions, "Creating a work item from the dialog uploads the queued attachment to the new item and closes the dialog")

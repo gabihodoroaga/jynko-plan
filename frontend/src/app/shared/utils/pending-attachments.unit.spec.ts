@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import {
   MAX_ATTACHMENT_BYTES,
   addPendingFiles,
+  createPendingAttachmentRef,
+  removePendingAttachmentRef,
   formatFileSize,
   isLeavingDropArea,
   totalFileSize,
@@ -52,4 +54,21 @@ test('isLeavingDropArea ignores moves onto child elements', () => {
   // Leaving the window reports no related target.
   assert.equal(isLeavingDropArea(container, null), true);
   assert.equal(isLeavingDropArea(null, child), true);
+});
+
+test('createPendingAttachmentRef is unique and escapes brackets', () => {
+  const a = createPendingAttachmentRef('spec [v2].pdf');
+  const b = createPendingAttachmentRef('spec [v2].pdf');
+  assert.notEqual(a, b);
+  assert.match(a, /^!\[Attachment spec {2}v2 \.pdf #\d+\]\(\)$/);
+});
+
+test('removePendingAttachmentRef removes the reference and its line', () => {
+  const ref = '![Attachment a.png #1]()';
+  assert.equal(removePendingAttachmentRef(`Intro\n${ref}`, ref), 'Intro');
+  assert.equal(removePendingAttachmentRef(`Intro\n${ref}\nEnd`, ref), 'Intro\nEnd');
+  assert.equal(removePendingAttachmentRef(`${ref}\nEnd`, ref), 'End');
+  assert.equal(removePendingAttachmentRef(ref, ref), '');
+  assert.equal(removePendingAttachmentRef('See inline ' + ref + ' here', ref), 'See inline  here');
+  assert.equal(removePendingAttachmentRef('No ref', ref), 'No ref');
 });
