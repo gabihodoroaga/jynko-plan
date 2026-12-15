@@ -13,6 +13,8 @@ export const UPLOAD_IDLE_TIMEOUT_MS = 120_000;
 
 export interface UploadManyResult {
   uploaded: Attachment[];
+  /** Each uploaded attachment with the file it came from, in upload order. */
+  uploadedFiles: { file: File; attachment: Attachment }[];
   failed: { file: File; error: string }[];
 }
 
@@ -57,7 +59,7 @@ export class AttachmentService {
     itemId: string,
     onFileStart?: (file: File, index: number) => void
   ): Observable<UploadManyResult> {
-    const empty: UploadManyResult = { uploaded: [], failed: [] };
+    const empty: UploadManyResult = { uploaded: [], uploadedFiles: [], failed: [] };
     if (files.length === 0) return of(empty);
     return from(files.map((file, index) => ({ file, index }))).pipe(
       concatMap(({ file, index }) => {
@@ -78,7 +80,11 @@ export class AttachmentService {
       reduce<{ file: File; attachment: Attachment | null; error: string }, UploadManyResult>(
         (acc, r) =>
           r.attachment && !r.error
-            ? { ...acc, uploaded: [...acc.uploaded, r.attachment] }
+            ? {
+                ...acc,
+                uploaded: [...acc.uploaded, r.attachment],
+                uploadedFiles: [...acc.uploadedFiles, { file: r.file, attachment: r.attachment }],
+              }
             : { ...acc, failed: [...acc.failed, { file: r.file, error: r.error || 'Upload failed' }] },
         empty
       )

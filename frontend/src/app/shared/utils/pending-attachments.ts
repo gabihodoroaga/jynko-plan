@@ -57,3 +57,47 @@ export function formatFileSize(bytes: number): string {
 export function totalFileSize(files: PendingFileLike[]): number {
   return files.reduce((sum, f) => sum + (f.size || 0), 0);
 }
+
+/** Minimal node shape for drop-area checks (a DOM `Node` satisfies it). */
+export interface ContainsLike {
+  contains(other: unknown): boolean;
+}
+
+/**
+ * True when a `dragleave` really leaves the drop area: the pointer moved to an element outside
+ * `container` (or out of the window, where `relatedTarget` is null), not onto one of its children.
+ */
+export function isLeavingDropArea(container: unknown, relatedTarget: unknown): boolean {
+  if (!relatedTarget || !container || typeof (container as ContainsLike).contains !== 'function') {
+    return true;
+  }
+  return !(container as ContainsLike).contains(relatedTarget);
+}
+
+let pendingRefSeq = 0;
+
+/**
+ * Builds the markdown reference inserted into the Create work item description for a queued file
+ * (PLAN-28). It is replaced by the attachment's real markdown once the file has been uploaded to
+ * the new item, the same way the work item page replaces its "Uploading ..." placeholder.
+ */
+export function createPendingAttachmentRef(fileName: string): string {
+  pendingRefSeq += 1;
+  const safeName = (fileName || 'file').replace(/[[\]\r\n]/g, ' ').trim() || 'file';
+  return `![Attachment ${safeName} #${pendingRefSeq}]()`;
+}
+
+/** Removes a pending reference (and the line break that came with it) from the description. */
+export function removePendingAttachmentRef(text: string | null | undefined, ref: string): string {
+  const current = text ?? '';
+  const idx = current.indexOf(ref);
+  if (idx < 0) return current;
+  const before = current.slice(0, idx);
+  let after = current.slice(idx + ref.length);
+  if ((before === '' || before.endsWith('\n')) && after.startsWith('\n')) {
+    after = after.slice(1);
+  } else if (before.endsWith('\n') && after === '') {
+    return before.slice(0, -1);
+  }
+  return before + after;
+}

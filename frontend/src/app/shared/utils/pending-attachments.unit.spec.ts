@@ -1,7 +1,15 @@
 // Unit tests for Create work item dialog pending attachments (PLAN-28), run with `npm run test:unit`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX_ATTACHMENT_BYTES, addPendingFiles, formatFileSize, totalFileSize } from './pending-attachments';
+import {
+  MAX_ATTACHMENT_BYTES,
+  addPendingFiles,
+  createPendingAttachmentRef,
+  removePendingAttachmentRef,
+  formatFileSize,
+  isLeavingDropArea,
+  totalFileSize,
+} from './pending-attachments';
 
 const f = (name: string, size: number, lastModified = 1) => ({ name, size, lastModified });
 
@@ -35,4 +43,32 @@ test('formatFileSize and totalFileSize', () => {
   assert.equal(formatFileSize(1536), '1.5 KB');
   assert.equal(formatFileSize(25 * 1024 * 1024), '25 MB');
   assert.equal(totalFileSize([f('a', 1), f('b', 2)]), 3);
+});
+
+test('isLeavingDropArea ignores moves onto child elements', () => {
+  const child = {};
+  const outside = {};
+  const container = { contains: (n: unknown) => n === child };
+  assert.equal(isLeavingDropArea(container, child), false);
+  assert.equal(isLeavingDropArea(container, outside), true);
+  // Leaving the window reports no related target.
+  assert.equal(isLeavingDropArea(container, null), true);
+  assert.equal(isLeavingDropArea(null, child), true);
+});
+
+test('createPendingAttachmentRef is unique and escapes brackets', () => {
+  const a = createPendingAttachmentRef('spec [v2].pdf');
+  const b = createPendingAttachmentRef('spec [v2].pdf');
+  assert.notEqual(a, b);
+  assert.match(a, /^!\[Attachment spec {2}v2 \.pdf #\d+\]\(\)$/);
+});
+
+test('removePendingAttachmentRef removes the reference and its line', () => {
+  const ref = '![Attachment a.png #1]()';
+  assert.equal(removePendingAttachmentRef(`Intro\n${ref}`, ref), 'Intro');
+  assert.equal(removePendingAttachmentRef(`Intro\n${ref}\nEnd`, ref), 'Intro\nEnd');
+  assert.equal(removePendingAttachmentRef(`${ref}\nEnd`, ref), 'End');
+  assert.equal(removePendingAttachmentRef(ref, ref), '');
+  assert.equal(removePendingAttachmentRef('See inline ' + ref + ' here', ref), 'See inline  here');
+  assert.equal(removePendingAttachmentRef('No ref', ref), 'No ref');
 });
