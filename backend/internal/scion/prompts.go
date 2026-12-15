@@ -21,10 +21,13 @@ Target feature branch: {{feature_branch}}
 
 ## Execution Guidelines
 1. Clone or sync {{repo_url}}, check out {{base_branch}}, and create/switch to branch {{feature_branch}}.
-2. Use the Jynko MCP tools (get_work_item, list_attachments, download_attachment) if you need sub-items, comments, or attachments for {{item_key}}.
-3. Implement the requested changes cleanly, add/update tests, and verify all builds and tests pass.
-4. Commit with a clear message referencing {{item_key}} and push {{feature_branch}} (do NOT merge directly to stg or main).
-5. Post a concise summary comment back on {{item_key}} via Jynko MCP (add_comment) when done.`
+2. Use the jynko-plan mcp tools (get_work_item, list_attachments, download_attachment) if you need sub-items, comments, or attachments for {{item_key}}.
+3. Move the ticket {{item_key}} in progress.
+4. Implement the requested changes cleanly, add/update tests, and verify all builds and tests pass.
+5. Commit with a clear message referencing {{item_key}} and push {{feature_branch}} (do NOT merge directly to stg or main).
+6. Use the jynko-git mcp tools to create a pull request to merge {{feature_branch}} to {{base_branch}}. If the pull exists and is not merged just push changes, if the the pull request is merged, push the changes and create another pull request.
+7. Post a concise summary comment back, using markdown, make sure to include the pull request link, on {{item_key}} via jynko-plan mcp tools when done.
+8. Move the ticket {{item_key}} in review.`
 
 // DefaultReviewPrompt is the built-in prompt template for /review.
 const DefaultReviewPrompt = `You are reviewing Jynko work item {{item_key}}: {{item_title}}
