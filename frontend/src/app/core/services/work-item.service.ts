@@ -313,9 +313,15 @@ export class WorkItemService {
     estimate?: number;
     start_date?: string;
     due_date?: string;
+  }, opts?: {
+    onSuccess?: (created: WorkItem) => void;
+    onError?: (message: string) => void;
   }): void {
     const projectId = input.project_id || this.projectService.activeProjectId();
-    if (!projectId) return;
+    if (!projectId) {
+      opts?.onError?.('No active project selected.');
+      return;
+    }
     const payload = {
       ...input,
       start_date: input.start_date ? new Date(input.start_date).toISOString() : undefined,
@@ -332,6 +338,10 @@ export class WorkItemService {
               : p
           )
         );
+        opts?.onSuccess?.(created);
+      },
+      error: (err) => {
+        opts?.onError?.(err?.error?.error || 'Failed to create work item.');
       },
     });
   }
