@@ -248,3 +248,29 @@ func TestAllowedOIDCAudiencesConfig(t *testing.T) {
 		}
 	}
 }
+
+func TestCloudMetricsDefaultFalse(t *testing.T) {
+	defer func() {
+		_ = os.Unsetenv("ENV")
+		_ = os.Unsetenv("ENABLE_CLOUD_METRICS")
+		_ = os.Unsetenv("ENABLE_CLOUD_TRACE")
+	}()
+
+	// Even in production (ENV=prd), Cloud Monitoring export must default to false unless explicitly enabled.
+	_ = os.Setenv("ENV", "prd")
+	_ = os.Unsetenv("ENABLE_CLOUD_METRICS")
+	_ = os.Unsetenv("ENABLE_CLOUD_TRACE")
+	cfg := Load()
+	if cfg.EnableCloudMetrics {
+		t.Fatalf("expected EnableCloudMetrics == false by default on ENV=prd")
+	}
+	if cfg.EnableCloudTrace {
+		t.Fatalf("expected EnableCloudTrace == false by default on ENV=prd")
+	}
+
+	_ = os.Setenv("ENABLE_CLOUD_METRICS", "true")
+	cfgEnabled := Load()
+	if !cfgEnabled.EnableCloudMetrics {
+		t.Fatalf("expected EnableCloudMetrics == true when ENABLE_CLOUD_METRICS=true")
+	}
+}
