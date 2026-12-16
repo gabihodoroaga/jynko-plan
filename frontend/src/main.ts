@@ -9,13 +9,17 @@ import { AppComponent } from './app/app.component';
 import { routes } from './app/app.routes';
 import { authInterceptor } from './app/core/interceptors/auth.interceptor';
 
+const SW_OPT_IN_KEY = 'jynko_sw_enabled';
+const swOptIn =
+  typeof window !== 'undefined' && window.localStorage?.getItem(SW_OPT_IN_KEY) === 'true';
+
 bootstrapApplication(AppComponent, {
   providers: [
     provideRouter(routes, withComponentInputBinding()),
     provideHttpClient(withInterceptors([authInterceptor])),
     provideAnimations(),
     provideServiceWorker('ngsw-worker.js', {
-      enabled: !isDevMode(),
+      enabled: !isDevMode() && swOptIn,
       registrationStrategy: 'registerWhenStable:30000',
     }),
   ],

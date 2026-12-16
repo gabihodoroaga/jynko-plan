@@ -16,6 +16,7 @@ export class PwaService {
   private readonly settingsService = inject(SettingsService);
   private readonly ngZone = inject(NgZone);
 
+  private readonly swOptInKey = 'jynko_sw_enabled';
   private deferredInstallPrompt: BeforeInstallPromptEvent | null = null;
   private updateIntervalId: ReturnType<typeof setInterval> | null = null;
 
@@ -256,6 +257,39 @@ export class PwaService {
         clearTimeout(timerId);
       }
     }
+  }
+
+  async enableServiceWorker(): Promise<void> {
+    if (typeof window === 'undefined' || !('serviceWorker' in navigator)) {
+      this.statusMessage.set('Service workers are not supported in this browser.');
+      return;
+    }
+    try {
+      window.localStorage?.setItem(this.swOptInKey, 'true');
+      await navigator.serviceWorker.register('ngsw-worker.js', { scope: '/' });
+      this.swEnabled.set(true);
+      this.statusMessage.set('Service worker enabled.');
+    } catch {
+      this.statusMessage.set(
+        'Service worker opt-in saved (activates automatically in production builds).'
+      );
+    }
+  }
+
+  async disableServiceWorker(): Promise<void> {
+    if (typeof window === 'undefined') {
+      return;
+    }
+    try {
+      window.localStorage?.removeItem(this.swOptInKey);
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.unregister()));
+      }
+    } catch {}
+    this.swEnabled.set(false);
+    this.updateAvailable.set(false);
+    this.statusMessage.set('Service worker disabled.');
   }
 
   async clearCacheAndReload(): Promise<void> {

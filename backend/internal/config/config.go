@@ -112,7 +112,6 @@ func Load() *Config {
 	rawEnv, _ := os.LookupEnv("ENV")
 	envVal := ParseEnv(getEnv("ENV", EnvDev))
 	defaultLogFormat := "json"
-	isPrd := envVal == EnvPrd
 	isDev := envVal == EnvDev && ValidateEnv(rawEnv) == nil
 	kService := strings.TrimSpace(os.Getenv("K_SERVICE"))
 	allowDevAuth := getEnvBool("ALLOW_DEV_AUTH", isDev && kService == "")
@@ -161,7 +160,7 @@ func Load() *Config {
 		LogLevel:                    getEnv("LOG_LEVEL", "info"),
 		LogFormat:                   getEnv("LOG_FORMAT", defaultLogFormat),
 		EnableCloudTrace:            getEnvBool("ENABLE_CLOUD_TRACE", false),
-		EnableCloudMetrics:          getEnvBool("ENABLE_CLOUD_METRICS", isPrd),
+		EnableCloudMetrics:          getEnvBool("ENABLE_CLOUD_METRICS", false),
 		EnablePrometheusMetrics:     getEnvBool("ENABLE_PROMETHEUS_METRICS", true),
 		OTelSampleRatio:             getEnvFloat("OTEL_SAMPLE_RATIO", 1.0),
 		ScionHubURL:                 strings.TrimRight(getEnv("SCION_HUB_URL", ""), "/"),
