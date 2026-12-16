@@ -612,7 +612,7 @@ import { ALL_STATUSES, Project, ProjectMember, ProjectRole, ScionDefaults } from
             <div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-md bg-slate-50 border border-slate-200/80">
               <div class="text-xs text-slate-600 space-y-0.5">
                 <div class="font-medium text-slate-800">
-                  Service Worker: {{ pwaService.swEnabled() ? 'Active (ngsw-worker.js)' : 'Standby (active in production builds)' }}
+                  Service Worker: {{ pwaService.swEnabled() ? 'Active (ngsw-worker.js)' : 'Disabled (on-demand)' }}
                 </div>
                 @if (pwaService.lastCheckedAt(); as ts) {
                   <div class="text-[11px] font-mono text-slate-400">Last checked: {{ ts }}</div>
@@ -631,6 +631,25 @@ import { ALL_STATUSES, Project, ProjectMember, ProjectRole, ScionDefaults } from
                     class="px-3 py-1.5 rounded-md bg-sky-600 hover:bg-sky-700 text-white text-xs font-medium transition-colors"
                   >
                     Install Jynko App
+                  </button>
+                }
+                @if (pwaService.swEnabled()) {
+                  <button
+                    type="button"
+                    aria-label="Disable service worker"
+                    (click)="pwaService.disableServiceWorker()"
+                    class="px-3 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-xs font-medium text-slate-700 transition-colors"
+                  >
+                    Disable service worker
+                  </button>
+                } @else {
+                  <button
+                    type="button"
+                    aria-label="Enable service worker"
+                    (click)="pwaService.enableServiceWorker()"
+                    class="px-3 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-xs font-medium text-slate-700 transition-colors"
+                  >
+                    Enable service worker
                   </button>
                 }
                 <button
